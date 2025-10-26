@@ -10,7 +10,7 @@ public class Operation {
     public DateTime CreatedAt { get; set; }
 
     public int TricountId { get; set; }
-    public Tricount tricount { get; set; } = null!;
+    public Tricount Tricount { get; set; } = null!;
 
     public int InitiatorId { get; set; }
     public User Initiator { get; set; } = null!;

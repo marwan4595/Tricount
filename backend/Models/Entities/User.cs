@@ -13,4 +13,5 @@ public class User
 
     public ICollection<Participation> Participations { get; set; } = new List<Participation>();
     public ICollection<Operation> InitiatedOperations { get; set; } = new List<Operation>();
+    public ICollection<Repartition> Repartitions { get; set; } = new List<Repartition>();
 }
