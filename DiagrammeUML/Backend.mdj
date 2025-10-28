@@ -198,7 +198,7 @@
 											"top": 261,
 											"width": 143,
 											"height": 13,
-											"text": "+FullName()",
+											"text": "+Name()",
 											"horizontalAlignment": 0
 										},
 										{
@@ -3067,7 +3067,7 @@
 							"_parent": {
 								"$ref": "AAAAAAGaHC2Hp5a0lfw="
 							},
-							"name": "FullName"
+							"name": "Name"
 						},
 						{
 							"_type": "UMLOperation",
