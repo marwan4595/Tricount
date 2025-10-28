@@ -1,4 +1,4 @@
-namespace Tricount.Models.Entities;
+namespace TricountApp.Models.Entities;
 
 //TODO: à compléter/modifier
 
@@ -9,7 +9,7 @@ public class User
     public string Password { get; set;} = null!;
     public string FullName { get; set; } = null!;
     public string? Iban { get; set; }
-    public string Role { get; set; } = "Basic_user";
+    public string Role { get; set; } = "basic_user";
 
     public ICollection<Participation> Participations { get; set; } = new List<Participation>();
     public ICollection<Operation> InitiatedOperations { get; set; } = new List<Operation>();

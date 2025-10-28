@@ -1,9 +1,9 @@
 ﻿using AutoMapper;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using Tricount.Models;
+using TricountApp.Models;
 
-namespace Tricount.Controllers;
+namespace TricountApp.Controllers;
 
 [Route("rpc")]
 [ApiController]

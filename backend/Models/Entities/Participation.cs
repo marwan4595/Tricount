@@ -1,4 +1,4 @@
-namespace Tricount.Models.Entities;
+namespace TricountApp.Models.Entities;
 
 //TODO: à compléter/modifier
 

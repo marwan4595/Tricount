@@ -1,6 +1,6 @@
 ﻿using AutoMapper;
 
-namespace Tricount.Models;
+namespace TricountApp.Models;
 
 /*
 Cette classe sert à configurer AutoMapper pour lui indiquer quels sont les mappings possibles
