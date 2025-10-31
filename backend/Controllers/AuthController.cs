@@ -1,7 +1,12 @@
+using System.IdentityModel.Tokens.Jwt;
+using System.Security.Claims;
+using System.Text;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.IdentityModel.Tokens;
 using TricountApp.Models;
+using TricountApp.Models.Entities;
 
 namespace TricountApp.Controllers;
 
@@ -10,18 +15,23 @@ namespace TricountApp.Controllers;
 public class AuthController : ControllerBase
 {
     private readonly TricountContext _db;
+    private readonly IConfiguration _config; // pour lire la clé du token
 
-    public AuthController(TricountContext db) => _db = db;
+    public AuthController(TricountContext db, IConfiguration config)
+    {
+        _db = db;
+        _config = config;
+    }
 
     //LoginReq represente ce que le client envoie dans le body du POST
     public record LoginReq(string Email, string Password);
 
     //AuthReq represente ce que l'Api renvoie si le login reussit
-    public record AuthRes(int Id, string Email, string Name, string? Iban, string Role);
+    public record TokenRes(string Token);
 
     [HttpPost("login")]
     [AllowAnonymous]
-    public async Task<ActionResult<AuthRes>> Login([FromBody] LoginReq req)
+    public async Task<ActionResult<TokenRes>> Login([FromBody] LoginReq req)
     {
         // verifie que l'email et le password ne sont pas vide si non erreur
         if (string.IsNullOrWhiteSpace(req.Email) || string.IsNullOrWhiteSpace(req.Password))
@@ -30,6 +40,7 @@ public class AuthController : ControllerBase
         }
 
         var email = req.Email.Trim(); //delete les espaces pour eviter les erreurs
+        // On cherche l’utilisateur correspondant à l’email
         var user = await _db
             .Users.AsNoTracking()
             .SingleOrDefaultAsync(u => EF.Functions.ILike(u.Email, email));
@@ -37,7 +48,41 @@ public class AuthController : ControllerBase
         if (user is null || user.Password != req.Password)
             return Unauthorized("Invalide email or password");
 
+        // si pas d'erreur on génère un token
+        var token = GenerateJwtToken(user);
+
         //renvoie une reponse reussi à Postman avec en option un contenue JSON
-        return Ok(new AuthRes(user.Id, user.Email, user.Name, user.Iban, user.Role));
+        return Ok(new TokenRes(token));
+    }
+
+    // Génération du JWT
+    private string GenerateJwtToken(User user)
+    {
+        // On récupère la clé définie dans Program.cs
+        var key = Encoding.ASCII.GetBytes("my-super-secret-key my-super-secret-key");
+
+        // Les claims = infos contenues dans le token
+        var claims = new[]
+        {
+            new Claim(ClaimTypes.NameIdentifier, user.Id.ToString()), // identifiant unique
+            new Claim(ClaimTypes.Email, user.Email),
+            new Claim(ClaimTypes.Name, user.Name),
+            new Claim(ClaimTypes.Role, user.Role),
+        };
+
+        var tokenDescriptor = new SecurityTokenDescriptor
+        {
+            Subject = new ClaimsIdentity(claims),
+            SigningCredentials = new SigningCredentials(
+                new SymmetricSecurityKey(key),
+                SecurityAlgorithms.HmacSha256Signature
+            ),
+        };
+
+        var tokenHandler = new JwtSecurityTokenHandler();
+        var token = tokenHandler.CreateToken(tokenDescriptor);
+
+        // Retourne le token en string
+        return tokenHandler.WriteToken(token);
     }
 }
