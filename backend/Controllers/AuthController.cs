@@ -1,4 +1,5 @@
 using System.IdentityModel.Tokens.Jwt;
+using System.Runtime.CompilerServices;
 using System.Security.Claims;
 using System.Text;
 using Microsoft.AspNetCore.Authorization;
@@ -53,6 +54,55 @@ public class AuthController : ControllerBase
 
         //renvoie une reponse reussi à Postman avec en option un contenue JSON
         return Ok(new TokenRes(token));
+    }
+
+    public record SignupReq(string Email, string Password, string Name, string? Iban);
+
+    [HttpPost("signup")]
+    [AllowAnonymous]
+    public async Task<IActionResult> Signup([FromBody] SignupReq req)
+    {
+        // quelques validations
+        if (
+            string.IsNullOrWhiteSpace(req.Email)
+            || string.IsNullOrWhiteSpace(req.Password)
+            || string.IsNullOrWhiteSpace(req.Name)
+        )
+            return BadRequest("un probleme avec l'email ou le password ou le Name");
+        if (req.Password.Length < 3)
+            return BadRequest("le password doit etre superieur ou egale à 3 caracteres ");
+
+        var email = req.Email.Trim();
+        var name = req.Name.Trim();
+        var iban = string.IsNullOrWhiteSpace(req.Iban) ? null : req.Iban.Trim();
+
+        //Email unique :
+        var emailTaken = await _db
+            .Users.AsNoTracking()
+            .AnyAsync(u => EF.Functions.ILike(u.Email, email));
+        if (emailTaken)
+            return Conflict("Email deja existant");
+
+        //Name unique :
+        var nameTaken = await _db
+            .Users.AsNoTracking()
+            .AnyAsync(u => EF.Functions.ILike(u.Name, name));
+        if (nameTaken)
+            return Conflict("Name deja existant");
+
+        var user = new User {
+            Email = email,
+            Password = req.Password,
+            Name = name,
+            Iban = iban,
+            Role = "basic_user",
+        };
+
+        _db.Users.Add(user);
+        await _db.SaveChangesAsync();
+
+        // ne rien renvoyer si ok
+        return NoContent();
     }
 
     // Génération du JWT
