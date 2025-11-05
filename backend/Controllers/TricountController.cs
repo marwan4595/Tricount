@@ -93,7 +93,7 @@ public async Task<IActionResult> CheckTricountTitleAvailable([FromQuery] string 
             return BadRequest("no title");
         }
         title = title.Trim();
-    var exists = await context.Tricounts.AnyAsync(t => t.Title == title);
+        var exists = await context.Tricounts.AnyAsync(t => EF.Functions.ILike(t.Title, title)); // attention fonctionne qu'avc postgres 
     return Ok(new { available = !exists });
 }
 
