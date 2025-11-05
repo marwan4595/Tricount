@@ -89,6 +89,10 @@ public class TricountController(TricountContext context, IMapper mapper) : Contr
 [HttpGet("check_tricount_title_available")]
 public async Task<IActionResult> CheckTricountTitleAvailable([FromQuery] string title)
 {
+        if (string.IsNullOrWhiteSpace(title)) {
+            return BadRequest("no title");
+        }
+        title = title.Trim();
     var exists = await context.Tricounts.AnyAsync(t => t.Title == title);
     return Ok(new { available = !exists });
 }
