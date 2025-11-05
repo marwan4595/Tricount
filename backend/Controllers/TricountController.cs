@@ -32,8 +32,7 @@ public class TricountController(TricountContext context, IMapper mapper) : Contr
 
     //GET: rpc/get_my_tricounts
     [HttpGet("get_my_tricounts")]
-    public async Task<IActionResult> GetMyTricounts()
-    {
+    public async Task<IActionResult> GetMyTricounts() {
         //s'assurer qu il y a un user connecter
         var userIdStr = User.FindFirstValue(ClaimTypes.NameIdentifier);
         if (string.IsNullOrEmpty(userIdStr))
@@ -45,22 +44,19 @@ public class TricountController(TricountContext context, IMapper mapper) : Contr
             .Tricounts.Where(t =>
                 t.CreatorId == userId || t.Participants.Any(p => p.UserId == userId)
             )
-            .Select(t => new
-            {
+            .Select(t => new {
                 t,
                 lastOp = t.Operations.Max(o => (DateTime?)o.CreatedAt) ?? t.CreatedAt,
             })
             .OrderByDescending(x => x.lastOp)
-            .Select(x => new
-            {
+            .Select(x => new {
                 id = x.t.Id,
                 title = x.t.Title,
                 description = x.t.Description,
                 created_at = x.t.CreatedAt,
                 creator = x.t.CreatorId,
                 participants = x
-                    .t.Participants.Select(p => new
-                    {
+                    .t.Participants.Select(p => new {
                         id = p.User.Id,
                         email = p.User.Email,
                         full_name = p.User.Name,
@@ -70,8 +66,7 @@ public class TricountController(TricountContext context, IMapper mapper) : Contr
                     .OrderBy(u => u.id)
                     .ToList(),
                 operations = x
-                    .t.Operations.Select(o => new
-                    {
+                    .t.Operations.Select(o => new {
                         id = o.Id,
                         title = o.Title,
                         amount = o.Amount,
@@ -88,4 +83,15 @@ public class TricountController(TricountContext context, IMapper mapper) : Contr
         var data = await query.ToListAsync();
         return Ok(data);
     }
+    
+    // GET: rpc/check_tricount_title_available?title=
+[AllowAnonymous] // volontair
+[HttpGet("check_tricount_title_available")]
+public async Task<IActionResult> CheckTricountTitleAvailable([FromQuery] string title)
+{
+    var exists = await context.Tricounts.AnyAsync(t => t.Title == title);
+    return Ok(new { available = !exists });
+}
+
+
 }
