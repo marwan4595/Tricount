@@ -3,6 +3,7 @@ using AutoMapper;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration.UserSecrets;
 using TricountApp.Models;
 
 namespace TricountApp.Controllers;
@@ -92,8 +93,17 @@ public async Task<IActionResult> CheckTricountTitleAvailable([FromQuery] string 
         if (string.IsNullOrWhiteSpace(title)) {
             return BadRequest("no title");
         }
+        var user = User.FindFirstValue(ClaimTypes.NameIdentifier); // cherche le user dans le token
+        if (string.IsNullOrEmpty(user)) {
+            return Unauthorized(); //si user null aps dans le token pas autoriser
+        }
+        var userId = int.Parse(user);
+
         title = title.Trim();
-        var exists = await context.Tricounts.AnyAsync(t => EF.Functions.ILike(t.Title, title)); // attention fonctionne qu'avc postgres 
+        var exists = await context.Tricounts
+        .Where(t => t.CreatorId == userId || t.Participants.Any(p=> p.UserId == userId))
+        .AnyAsync(t => EF.Functions.ILike(t.Title, title)); // attention fonctionne qu'avc postgres 
+    
     return Ok(new { available = !exists });
 }
 
