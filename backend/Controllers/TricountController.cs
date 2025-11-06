@@ -108,10 +108,21 @@ public async Task<IActionResult> CheckTricountTitleAvailable([FromQuery] string 
 }
     [AllowAnonymous] // volontaire
     [HttpDelete("delete_tricount")]
-    public async Task<IActionResult> DeleteTricount([FromQuery] int id) {
+    public async Task<IActionResult> DeleteTricount([FromQuery] int id)
+    {
+        var user = User.FindFirstValue(ClaimTypes.NameIdentifier); // cherche le user dans le token
+        if (string.IsNullOrEmpty(user)) {
+            return Unauthorized(); //si user null aps dans le token pas autoriser
+        }
+        var userId = int.Parse(user);
+
         var tricount = await context.Tricounts.FindAsync(id);
-         if (tricount is null) {
+        if (tricount is null) {
             return NotFound();
+        }
+
+        if (tricount.CreatorId != userId){
+            return Forbid("Only creator can delete this tricount");
         }
         context.Tricounts.Remove(tricount);
         await context.SaveChangesAsync();
