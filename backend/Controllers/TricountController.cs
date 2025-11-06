@@ -106,6 +106,17 @@ public async Task<IActionResult> CheckTricountTitleAvailable([FromQuery] string 
     
     return Ok(new { available = !exists });
 }
+    [AllowAnonymous] // volontaire
+    [HttpDelete("delete_tricount")]
+    public async Task<IActionResult> DeleteTricount([FromQuery] int id) {
+        var tricount = await context.Tricounts.FindAsync(id);
+         if (tricount is null) {
+            return NotFound();
+        }
+        context.Tricounts.Remove(tricount);
+        await context.SaveChangesAsync();
 
+        return NoContent();
+    }
 
 }
