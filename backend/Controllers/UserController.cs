@@ -85,4 +85,30 @@ public class UserController : ControllerBase
 
         return Ok(query);
     }
+
+    // - user_id = 0 pour un nouvel utilisateur
+    // - user_id > 0 pour autoriser l name actuel lors d une modification
+    [HttpGet("check_full_name_available")]
+    [AllowAnonymous]
+    public async Task<IActionResult> CheckFullNameAvailable(
+        [FromQuery] string full_name,
+        [FromQuery] int user_id = 0
+    )
+    {
+        if (string.IsNullOrWhiteSpace(full_name))
+            return BadRequest(new { error = "name is required" });
+
+        var norm = full_name.Trim();
+
+        var exists = await _db
+            .Users.AsNoTracking()
+            .AnyAsync(u =>
+                // egalite insensible à la casse
+                EF.Functions.ILike(u.Name, norm)
+                // si user_id > 0, ignore cet utilisateur (cas 'update')
+                && (user_id == 0 || u.Id != user_id)
+            );
+
+        return Ok(!exists);
+    }
 }
