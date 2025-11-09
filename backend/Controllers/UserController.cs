@@ -16,7 +16,8 @@ public class UserController : ControllerBase
     public UserController(TricountContext db) => _db = db;
 
     [HttpGet("get_user_data")]
-    public async Task<IActionResult> GetUserData() {
+    public async Task<IActionResult> GetUserData()
+    {
         //s'assurer qu il y a un user connecter
         var userIdStr = User.FindFirstValue(ClaimTypes.NameIdentifier);
         if (string.IsNullOrEmpty(userIdStr))
@@ -26,7 +27,8 @@ public class UserController : ControllerBase
         var u = await _db
             .Users.AsNoTracking()
             .Where(x => x.Id == userId)
-            .Select(x => new {
+            .Select(x => new
+            {
                 id = x.Id,
                 email = x.Email,
                 full_name = x.Name,
@@ -40,20 +42,23 @@ public class UserController : ControllerBase
 
         return Ok(u);
     }
-    
+
     // - user_id = 0 pour un nouvel utilisateur
     // - user_id > 0 pour autoriser l email actuel lors d une modification
     [HttpGet("check_email_available")]
     [AllowAnonymous]
-    public async Task<IActionResult> CheckEmailAvailable([FromQuery] string email, [FromQuery] int user_id = 0)
+    public async Task<IActionResult> CheckEmailAvailable(
+        [FromQuery] string email,
+        [FromQuery] int user_id = 0
+    )
     {
         if (string.IsNullOrWhiteSpace(email))
             return BadRequest(new { error = "email is required" });
 
         var norm = email.Trim();
 
-        var exists = await _db.Users
-            .AsNoTracking()
+        var exists = await _db
+            .Users.AsNoTracking()
             .AnyAsync(u =>
                 // egalite insensible à la casse
                 EF.Functions.ILike(u.Email, norm)
@@ -61,6 +66,23 @@ public class UserController : ControllerBase
                 && (user_id == 0 || u.Id != user_id)
             );
 
-        return Ok(!exists );
+        return Ok(!exists);
+    }
+
+    [HttpGet("get_all_users")]
+    public async Task<IActionResult> GetAllUsers()
+    {
+        var query = await _db
+            .Users.Select(u => new
+            {
+                id = u.Id,
+                email = u.Email,
+                full_name = u.Name,
+                iban = u.Iban,
+                role = u.Role,
+            })
+            .ToListAsync();
+
+        return Ok(query);
     }
 }

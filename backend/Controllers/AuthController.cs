@@ -37,13 +37,7 @@ public class AuthController : ControllerBase
         // verifie que l'email et le password ne sont pas vide si non erreur
         if (string.IsNullOrWhiteSpace(req.Email) || string.IsNullOrWhiteSpace(req.Password))
         {
-            return Ok(new
-            {
-                code = "28P01",
-                details = (string?)null,
-                hint = (string?)null,
-                message = "invalid user or password"
-            });
+            return StatusCode(403, new { Message = "invalid email or password" });
         }
 
         var email = req.Email.Trim(); //delete les espaces pour eviter les erreurs
@@ -53,13 +47,7 @@ public class AuthController : ControllerBase
             .SingleOrDefaultAsync(u => EF.Functions.ILike(u.Email, email));
 
         if (user is null || user.Password != req.Password)
-            return Ok(new
-            {
-                code = "28P01",
-                details = (string?)null,
-                hint = (string?)null,
-                message = "invalid user or password"
-            });
+            return StatusCode(403, new { Message = "invalid email or password" });
 
         // si pas d'erreur on génère un token
         var token = GenerateJwtToken(user);
