@@ -6,6 +6,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration.UserSecrets;
 using TricountApp.Models;
+using TricountApp.Models.Entities;
 
 namespace TricountApp.Controllers;
 
@@ -141,22 +142,30 @@ public class TricountController(TricountContext context, IMapper mapper) : Contr
     }
 
     [HttpPost("save_tricount")]
-    public async Task<IActionResult> SaveTricount([FromBody] Tricount tricount) {
-        // Vérifie qu’un user est connecté
+    public async Task<IActionResult> SaveTricount([FromBody] Tricount body) {
+        // vérif user
         var userIdStr = User.FindFirstValue(ClaimTypes.NameIdentifier);
         if (string.IsNullOrEmpty(userIdStr))
             return Unauthorized();
 
         var userId = int.Parse(userIdStr);
 
-        //Crée un nouveau Tricount
+        //tricount
         var tricount = new Tricount {
-            Title = tricount.Title,
+            Title = body.Title,
             Description = body.Description,
             CreatedAt = DateTime.UtcNow,
             CreatorId = userId
         }
 
+        // participant
+        if (body.ParticipantIds != null) {
+            foreach (var pid in body.ParticipantIds) {
+                tricount.Participants.Add(new Participation { UserId = pid });
+            }
+        }
+        tricount.Participants.Add(new Participation)
+        
         context.Tricounts.Add(tricount);
         await context.SaveChangesAsync();
 
