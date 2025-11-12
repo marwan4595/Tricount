@@ -147,8 +147,27 @@ public class TricountController(TricountContext context, IMapper mapper) : Contr
         var userIdStr = User.FindFirstValue(ClaimTypes.NameIdentifier);
         if (string.IsNullOrEmpty(userIdStr))
             return Unauthorized();
-
         var userId = int.Parse(userIdStr);
+
+        if (string.IsNullOrWhiteSpace(body.Title)) {
+            return BadRequest("title required");
+        }
+        body.Title = body.Title.Trim();
+
+        var participantIds = (body.ParticipantIds ?? new List<int>()).Distinct().ToList();
+
+        // Créateur toujours participant
+        if (!participantIds.Contains(userId))
+            participantIds.Add(userId);
+
+        // Vérifier existence des utilisateurs
+        var existingUserIds = await context.Users
+            .Where(u => participantIds.Contains(u.Id))
+            .Select(u => u.Id)
+            .ToListAsync();
+
+        if (existingUserIds.Count != participantIds.Count)
+            return BadRequest("one or more participant ids are invalid");
 
         //tricount
         var tricount = new Tricount {
@@ -159,13 +178,12 @@ public class TricountController(TricountContext context, IMapper mapper) : Contr
         }
 
         // participant
-        if (body.ParticipantIds != null) {
-            foreach (var pid in body.ParticipantIds) {
-                tricount.Participants.Add(new Participation { UserId = pid });
-            }
+        foreach (var pid in body.ParticipantIds) {
+            tricount.Participants.Add(new Participation { UserId = pid });
         }
-        tricount.Participants.Add(new Participation)
-        
+
+        tricount.Participants.Add(new Participation { UserId = pid });
+
         context.Tricounts.Add(tricount);
         await context.SaveChangesAsync();
 
