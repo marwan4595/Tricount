@@ -119,7 +119,7 @@ public class TricountController(TricountContext context, IMapper mapper) : Contr
     }
 
     [AllowAnonymous] // volontaire
-    [HttpDelete("delete_tricount")]
+    [HttpPost("delete_tricount")]
     public async Task<IActionResult> DeleteTricount([FromQuery] int id) {
         var user = User.FindFirstValue(ClaimTypes.NameIdentifier); // cherche le user dans le token
         if (string.IsNullOrEmpty(user)) {
@@ -188,6 +188,28 @@ public class TricountController(TricountContext context, IMapper mapper) : Contr
         await context.SaveChangesAsync();
 
         return Created($"rpc/save_tricount?id={tricount.Id}", tricount);
+    }
+
+    [HttpPost("delete_operation")]
+    public async Task<IActionResult> DeleteOperation([FromBody] DeleteOperationBody body) {
+        var userIdStr = User.FindFirstValue(ClaimTypes.NameIdentifier);
+        if (string.IsNullOrEmpty(userIdStr)) {
+            return Unauthorized();
+        } 
+        var userId = int.Parse(userIdStr);
+
+        var op = await context.Operations
+            .Include(o => o.Tricount)
+            .FirstOrDefaultAsync(o => o.Id == body.Id);
+
+        if (op is null) {
+            return NotFound("operation not found");
+        }
+        //besoin verif admin ou participant
+
+        context.Operations.Remove(op); // Repartitions supprimées via cascade
+        await context.SaveChangesAsync();
+        return NoContent();
     }
         
     
