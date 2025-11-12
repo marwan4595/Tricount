@@ -1,6 +1,7 @@
 ﻿using System.Security.Claims;
 using AutoMapper;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Components.Web;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration.UserSecrets;
@@ -104,7 +105,7 @@ public class TricountController(TricountContext context, IMapper mapper) : Contr
         {
             return Unauthorized(); //si user null aps dans le token pas autoriser
         }
-        var userId = int.Parse(user);
+        var userId = int.Parse(user);b
 
         title = title.Trim();
         var exists = await context
@@ -118,23 +119,19 @@ public class TricountController(TricountContext context, IMapper mapper) : Contr
 
     [AllowAnonymous] // volontaire
     [HttpDelete("delete_tricount")]
-    public async Task<IActionResult> DeleteTricount([FromQuery] int id)
-    {
+    public async Task<IActionResult> DeleteTricount([FromQuery] int id) {
         var user = User.FindFirstValue(ClaimTypes.NameIdentifier); // cherche le user dans le token
-        if (string.IsNullOrEmpty(user))
-        {
+        if (string.IsNullOrEmpty(user)) {
             return Unauthorized(); //si user null aps dans le token pas autoriser
         }
         var userId = int.Parse(user);
 
         var tricount = await context.Tricounts.FindAsync(id);
-        if (tricount is null)
-        {
+        if (tricount is null) {
             return NotFound();
         }
 
-        if (tricount.CreatorId != userId)
-        {
+        if (tricount.CreatorId != userId) {
             return Forbid("Only creator can delete this tricount");
         }
         context.Tricounts.Remove(tricount);
@@ -142,4 +139,29 @@ public class TricountController(TricountContext context, IMapper mapper) : Contr
 
         return NoContent();
     }
+
+    [HttpPost("save_tricount")]
+    public async Task<IActionResult> SaveTricount([FromBody] Tricount tricount) {
+        // Vérifie qu’un user est connecté
+        var userIdStr = User.FindFirstValue(ClaimTypes.NameIdentifier);
+        if (string.IsNullOrEmpty(userIdStr))
+            return Unauthorized();
+
+        var userId = int.Parse(userIdStr);
+
+        //Crée un nouveau Tricount
+        var tricount = new Tricount {
+            Title = tricount.Title,
+            Description = body.Description,
+            CreatedAt = DateTime.UtcNow,
+            CreatorId = userId
+        }
+
+        context.Tricounts.Add(tricount);
+        await context.SaveChangesAsync();
+
+        return Created($"rpc/save_tricount?id={tricount.Id}", tricount);
+    }
+        
+    
 }
