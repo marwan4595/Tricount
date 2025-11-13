@@ -106,7 +106,7 @@ public class TricountController(TricountContext context, IMapper mapper) : Contr
         {
             return Unauthorized(); //si user null aps dans le token pas autoriser
         }
-        var userId = int.Parse(user);b
+        var userId = int.Parse(user);
 
         title = title.Trim();
         var exists = await context
@@ -142,72 +142,62 @@ public class TricountController(TricountContext context, IMapper mapper) : Contr
     }
 
     [HttpPost("save_tricount")]
-    public async Task<IActionResult> SaveTricount([FromBody] Tricount body) {
-        // vérif user
-        var userIdStr = User.FindFirstValue(ClaimTypes.NameIdentifier);
-        if (string.IsNullOrEmpty(userIdStr))
-            return Unauthorized();
-        var userId = int.Parse(userIdStr);
+public async Task<IActionResult> SaveTricount([FromBody] Tricount body)
+{
+    var userIdStr = User.FindFirstValue(ClaimTypes.NameIdentifier);
+    if (string.IsNullOrEmpty(userIdStr)) return Unauthorized();
+    var userId = int.Parse(userIdStr);
 
-        if (string.IsNullOrWhiteSpace(body.Title)) {
-            return BadRequest("title required");
-        }
-        body.Title = body.Title.Trim();
+    if (string.IsNullOrWhiteSpace(body.Title)) return BadRequest("title required");
+    body.Title = body.Title.Trim();
 
-        var participantIds = (body.ParticipantIds ?? new List<int>()).Distinct().ToList();
+    // 
+    var participantIds = (body.Participants ?? new List<Participation>())
+        .Select(p => p.UserId)
+        .Distinct()
+        .ToList();
 
-        // Créateur toujours participant
-        if (!participantIds.Contains(userId))
-            participantIds.Add(userId);
+    if (!participantIds.Contains(userId)) participantIds.Add(userId);
 
-        // Vérifier existence des utilisateurs
-        var existingUserIds = await context.Users
-            .Where(u => participantIds.Contains(u.Id))
-            .Select(u => u.Id)
-            .ToListAsync();
+    var existingUserIds = await context.Users
+        .Where(u => participantIds.Contains(u.Id))
+        .Select(u => u.Id)
+        .ToListAsync();
+    if (existingUserIds.Count != participantIds.Count)
+        return BadRequest("one or more participant ids are invalid");
 
-        if (existingUserIds.Count != participantIds.Count)
-            return BadRequest("one or more participant ids are invalid");
+    var tricount = new Tricount {
+        Title = body.Title,
+        Description = body.Description,
+        CreatedAt = DateTime.UtcNow,
+        CreatorId = userId
+    };
 
-        //tricount
-        var tricount = new Tricount {
-            Title = body.Title,
-            Description = body.Description,
-            CreatedAt = DateTime.UtcNow,
-            CreatorId = userId
-        }
-
-        // participant
-        foreach (var pid in body.ParticipantIds) {
-            tricount.Participants.Add(new Participation { UserId = pid });
-        }
-
+    foreach (var pid in participantIds)
         tricount.Participants.Add(new Participation { UserId = pid });
 
-        context.Tricounts.Add(tricount);
-        await context.SaveChangesAsync();
+    context.Tricounts.Add(tricount);
+    await context.SaveChangesAsync();
 
-        return Created($"rpc/save_tricount?id={tricount.Id}", tricount);
-    }
+    return Created($"rpc/save_tricount?id={tricount.Id}", new { id = tricount.Id });
+}
+
+
 
     [HttpPost("delete_operation")]
-    public async Task<IActionResult> DeleteOperation([FromBody] DeleteOperationBody body) {
+    public async Task<IActionResult> DeleteOperation([FromQuery] int id) {
+
         var userIdStr = User.FindFirstValue(ClaimTypes.NameIdentifier);
         if (string.IsNullOrEmpty(userIdStr)) {
             return Unauthorized();
         } 
         var userId = int.Parse(userIdStr);
 
-        var op = await context.Operations
-            .Include(o => o.Tricount)
-            .FirstOrDefaultAsync(o => o.Id == body.Id);
+         var op = await context.Operations.FirstOrDefaultAsync(o => o.Id == id);
+        if (op is null) return NotFound("operation not found");
 
-        if (op is null) {
-            return NotFound("operation not found");
-        }
         //verif admin ou participant
         var isAdmin = User.IsInRole("admin");
-
         if (!isAdmin) {
             // doit participer au tricount de l’opération
             var participates = await context.Participations
