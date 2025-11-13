@@ -3,7 +3,7 @@ namespace TricountApp.Models.Entities;
 using System.ComponentModel.DataAnnotations.Schema;
 
 //TODO: à compléter/modifier
-
+public enum Role { BasicUser, Admin }
 public class User
 {
     public int Id { get; set; }

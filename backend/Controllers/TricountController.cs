@@ -205,8 +205,16 @@ public class TricountController(TricountContext context, IMapper mapper) : Contr
         if (op is null) {
             return NotFound("operation not found");
         }
-        //besoin verif admin ou participant
+        //verif admin ou participant
+        var isAdmin = User.IsInRole("admin");
 
+        if (!isAdmin) {
+            // doit participer au tricount de l’opération
+            var participates = await context.Participations
+                .AnyAsync(p => p.TricountId == op.TricountId && p.UserId == userId);
+            if (!participates) return Forbid("access denied");
+        }
+        
         context.Operations.Remove(op); // Repartitions supprimées via cascade
         await context.SaveChangesAsync();
         return NoContent();
