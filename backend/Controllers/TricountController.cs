@@ -120,19 +120,23 @@ public class TricountController(TricountContext context, IMapper mapper) : Contr
 
     [AllowAnonymous] // volontaire
     [HttpPost("delete_tricount")]
-    public async Task<IActionResult> DeleteTricount([FromQuery] int id) {
+    public async Task<IActionResult> DeleteTricount([FromQuery] int id)
+    {
         var user = User.FindFirstValue(ClaimTypes.NameIdentifier); // cherche le user dans le token
-        if (string.IsNullOrEmpty(user)) {
+        if (string.IsNullOrEmpty(user))
+        {
             return Unauthorized(); //si user null aps dans le token pas autoriser
         }
         var userId = int.Parse(user);
 
         var tricount = await context.Tricounts.FindAsync(id);
-        if (tricount is null) {
+        if (tricount is null)
+        {
             return NotFound();
         }
 
-        if (tricount.CreatorId != userId) {
+        if (tricount.CreatorId != userId)
+        {
             return Forbid("Only creator can delete this tricount");
         }
         context.Tricounts.Remove(tricount);
@@ -142,73 +146,78 @@ public class TricountController(TricountContext context, IMapper mapper) : Contr
     }
 
     [HttpPost("save_tricount")]
-public async Task<IActionResult> SaveTricount([FromBody] Tricount body)
-{
-    var userIdStr = User.FindFirstValue(ClaimTypes.NameIdentifier);
-    if (string.IsNullOrEmpty(userIdStr)) return Unauthorized();
-    var userId = int.Parse(userIdStr);
-
-    if (string.IsNullOrWhiteSpace(body.Title)) return BadRequest("title required");
-    body.Title = body.Title.Trim();
-
-    // 
-    var participantIds = (body.Participants ?? new List<Participation>())
-        .Select(p => p.UserId)
-        .Distinct()
-        .ToList();
-
-    if (!participantIds.Contains(userId)) participantIds.Add(userId);
-
-    var existingUserIds = await context.Users
-        .Where(u => participantIds.Contains(u.Id))
-        .Select(u => u.Id)
-        .ToListAsync();
-    if (existingUserIds.Count != participantIds.Count)
-        return BadRequest("one or more participant ids are invalid");
-
-    var tricount = new Tricount {
-        Title = body.Title,
-        Description = body.Description,
-        CreatedAt = DateTime.UtcNow,
-        CreatorId = userId
-    };
-
-    foreach (var pid in participantIds)
-        tricount.Participants.Add(new Participation { UserId = pid });
-
-    context.Tricounts.Add(tricount);
-    await context.SaveChangesAsync();
-
-    return Created($"rpc/save_tricount?id={tricount.Id}", new { id = tricount.Id });
-}
-
-
-
-    [HttpPost("delete_operation")]
-    public async Task<IActionResult> DeleteOperation([FromQuery] int id) {
-
+    public async Task<IActionResult> SaveTricount([FromBody] Tricount body)
+    {
         var userIdStr = User.FindFirstValue(ClaimTypes.NameIdentifier);
-        if (string.IsNullOrEmpty(userIdStr)) {
+        if (string.IsNullOrEmpty(userIdStr))
             return Unauthorized();
-        } 
         var userId = int.Parse(userIdStr);
 
-         var op = await context.Operations.FirstOrDefaultAsync(o => o.Id == id);
-        if (op is null) return NotFound("operation not found");
+        if (string.IsNullOrWhiteSpace(body.Title))
+            return BadRequest("title required");
+        body.Title = body.Title.Trim();
+
+        //
+        var participantIds = (body.Participants ?? new List<Participation>())
+            .Select(p => p.UserId)
+            .Distinct()
+            .ToList();
+
+        if (!participantIds.Contains(userId))
+            participantIds.Add(userId);
+
+        var existingUserIds = await context
+            .Users.Where(u => participantIds.Contains(u.Id))
+            .Select(u => u.Id)
+            .ToListAsync();
+        if (existingUserIds.Count != participantIds.Count)
+            return BadRequest("one or more participant ids are invalid");
+
+        var tricount = new Tricount
+        {
+            Title = body.Title,
+            Description = body.Description,
+            CreatedAt = DateTime.UtcNow,
+            CreatorId = userId,
+        };
+
+        foreach (var pid in participantIds)
+            tricount.Participants.Add(new Participation { UserId = pid });
+
+        context.Tricounts.Add(tricount);
+        await context.SaveChangesAsync();
+
+        return Created($"rpc/save_tricount?id={tricount.Id}", new { id = tricount.Id });
+    }
+
+    [HttpPost("delete_operation")]
+    public async Task<IActionResult> DeleteOperation([FromQuery] int id)
+    {
+        var userIdStr = User.FindFirstValue(ClaimTypes.NameIdentifier);
+        if (string.IsNullOrEmpty(userIdStr))
+        {
+            return Unauthorized();
+        }
+        var userId = int.Parse(userIdStr);
+
+        var op = await context.Operations.FirstOrDefaultAsync(o => o.Id == id);
+        if (op is null)
+            return NotFound("operation not found");
 
         //verif admin ou participant
         var isAdmin = User.IsInRole("admin");
-        if (!isAdmin) {
+        if (!isAdmin)
+        {
             // doit participer au tricount de l’opération
-            var participates = await context.Participations
-                .AnyAsync(p => p.TricountId == op.TricountId && p.UserId == userId);
-            if (!participates) return Forbid("access denied");
+            var participates = await context.Participations.AnyAsync(p =>
+                p.TricountId == op.TricountId && p.UserId == userId
+            );
+            if (!participates)
+                return Forbid("access denied");
         }
-        
+
         context.Operations.Remove(op); // Repartitions supprimées via cascade
         await context.SaveChangesAsync();
         return NoContent();
     }
-        
-    
 }

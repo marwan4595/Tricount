@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using TricountApp.Models;
+using TricountApp.Models.Entities;
 
 namespace TricountApp.Controllers;
 
@@ -43,19 +44,19 @@ public class UserController : ControllerBase
         return Ok(u);
     }
 
+    // DTO pour le body JSON
+    public record CheckEmailReq(string email, int user_id = 0);
+
     // - user_id = 0 pour un nouvel utilisateur
     // - user_id > 0 pour autoriser l email actuel lors d une modification
-    [HttpGet("check_email_available")]
+    [HttpPost("check_email_available")]
     [AllowAnonymous]
-    public async Task<IActionResult> CheckEmailAvailable(
-        [FromQuery] string email,
-        [FromQuery] int user_id = 0
-    )
+    public async Task<IActionResult> CheckEmailAvailable([FromBody] CheckEmailReq body)
     {
-        if (string.IsNullOrWhiteSpace(email))
+        if (string.IsNullOrWhiteSpace(body.email))
             return BadRequest(new { error = "email is required" });
 
-        var norm = email.Trim();
+        var norm = body.email.Trim();
 
         var exists = await _db
             .Users.AsNoTracking()
@@ -63,17 +64,20 @@ public class UserController : ControllerBase
                 // egalite insensible à la casse
                 EF.Functions.ILike(u.Email, norm)
                 // si user_id > 0, ignore cet utilisateur (cas 'update')
-                && (user_id == 0 || u.Id != user_id)
+                && (body.user_id == 0 || u.Id != body.user_id)
             );
 
         return Ok(!exists);
     }
 
+    [Authorize(Roles = Roles.Admin)]
     [HttpGet("get_all_users")]
     public async Task<IActionResult> GetAllUsers()
     {
         var query = await _db
-            .Users.Select(u => new
+            .Users.AsNoTracking()
+            .OrderBy(u => u.Name)
+            .Select(u => new
             {
                 id = u.Id,
                 email = u.Email,
@@ -86,19 +90,18 @@ public class UserController : ControllerBase
         return Ok(query);
     }
 
+    public record CheckFullNameReq(string full_name, int user_id = 0);
+
     // - user_id = 0 pour un nouvel utilisateur
     // - user_id > 0 pour autoriser l name actuel lors d une modification
-    [HttpGet("check_full_name_available")]
+    [HttpPost("check_full_name_available")]
     [AllowAnonymous]
-    public async Task<IActionResult> CheckFullNameAvailable(
-        [FromQuery] string full_name,
-        [FromQuery] int user_id = 0
-    )
+    public async Task<IActionResult> CheckFullNameAvailable([FromBody] CheckFullNameReq body)
     {
-        if (string.IsNullOrWhiteSpace(full_name))
+        if (string.IsNullOrWhiteSpace(body.full_name))
             return BadRequest(new { error = "name is required" });
 
-        var norm = full_name.Trim();
+        var norm = body.full_name.Trim();
 
         var exists = await _db
             .Users.AsNoTracking()
@@ -106,7 +109,7 @@ public class UserController : ControllerBase
                 // egalite insensible à la casse
                 EF.Functions.ILike(u.Name, norm)
                 // si user_id > 0, ignore cet utilisateur (cas 'update')
-                && (user_id == 0 || u.Id != user_id)
+                && (body.user_id == 0 || u.Id != body.user_id)
             );
 
         return Ok(!exists);

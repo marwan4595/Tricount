@@ -1,10 +1,13 @@
 using System.Text;
 using AutoMapper;
 using AutoMapper.EquivalencyExpression;
+using FluentValidation;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 using TricountApp.Models;
+using TricountApp.Models.Entities;
+using TricountApp.Models.Validators;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -84,6 +87,8 @@ builder.Services.AddScoped(provider =>
         cfg.AddCollectionMappers();
     }).CreateMapper()
 );
+
+builder.Services.AddScoped<IValidator<User>, UserValidator>();
 
 var app = builder.Build();
 
