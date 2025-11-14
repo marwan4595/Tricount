@@ -70,7 +70,7 @@ public class UserController : ControllerBase
         return Ok(!exists);
     }
 
-    [Authorize(Roles = Roles.Admin)]
+    //[Authorize(Roles = Roles.Admin)]
     [HttpGet("get_all_users")]
     public async Task<IActionResult> GetAllUsers()
     {
