@@ -32,10 +32,11 @@ public class UserController : ControllerBase
         var userId = int.Parse(userIdStr);
 
         var u = await _db.Users.FindAsync(userId);
-        var dto = _mapper.Map<UserDto>(u);
 
         if (u is null)
             return NotFound();
+
+        var dto = _mapper.Map<UserDto>(u);
 
         return Ok(dto);
     }
@@ -70,20 +71,10 @@ public class UserController : ControllerBase
     [HttpGet("get_all_users")]
     public async Task<IActionResult> GetAllUsers()
     {
-        var query = await _db
-            .Users.AsNoTracking()
-            .OrderBy(u => u.Name)
-            .Select(u => new
-            {
-                id = u.Id,
-                email = u.Email,
-                full_name = u.Name,
-                iban = u.Iban,
-                role = u.Role,
-            })
-            .ToListAsync();
+        var users = await _db.Users.AsNoTracking().OrderBy(u => u.Name).ToListAsync();
+        var dto = _mapper.Map<List<UserDto>>(users);
 
-        return Ok(query);
+        return Ok(dto);
     }
 
     public record CheckFullNameReq(string full_name, int user_id = 0);
