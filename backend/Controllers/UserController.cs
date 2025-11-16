@@ -1,4 +1,5 @@
 using System.Security.Claims;
+using AutoMapper;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -13,8 +14,13 @@ namespace TricountApp.Controllers;
 public class UserController : ControllerBase
 {
     private readonly TricountContext _db;
+    private readonly IMapper _mapper;
 
-    public UserController(TricountContext db) => _db = db;
+    public UserController(TricountContext db, IMapper mapper)
+    {
+        _db = db;
+        _mapper = mapper;
+    }
 
     [HttpGet("get_user_data")]
     public async Task<IActionResult> GetUserData()
