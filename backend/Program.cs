@@ -1,4 +1,5 @@
 using System.Text;
+using System.Text.Json;
 using AutoMapper;
 using AutoMapper.EquivalencyExpression;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
@@ -62,7 +63,12 @@ builder
 
 // Add services to the container.
 
-builder.Services.AddControllers();
+builder
+    .Services.AddControllers()
+    .AddJsonOptions(options =>
+    {
+        options.JsonSerializerOptions.PropertyNamingPolicy = JsonNamingPolicy.SnakeCaseLower;
+    });
 
 // In production, the Angular files will be served from this directory (see: https://stackoverflow.com/a/55989907)
 builder.Services.AddSpaStaticFiles(cfg => cfg.RootPath = "wwwroot/frontend");

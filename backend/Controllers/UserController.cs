@@ -24,23 +24,13 @@ public class UserController : ControllerBase
             return Unauthorized();
         var userId = int.Parse(userIdStr);
 
-        var u = await _db
-            .Users.AsNoTracking()
-            .Where(x => x.Id == userId)
-            .Select(x => new
-            {
-                id = x.Id,
-                email = x.Email,
-                full_name = x.Name,
-                iban = x.Iban,
-                role = x.Role,
-            })
-            .SingleOrDefaultAsync();
+        var u = await _db.Users.FindAsync(userId);
+        var dto = _mapper.Map<UserDto>(u);
 
         if (u is null)
             return NotFound();
 
-        return Ok(u);
+        return Ok(dto);
     }
 
     // - user_id = 0 pour un nouvel utilisateur
