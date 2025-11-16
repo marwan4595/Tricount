@@ -1,11 +1,12 @@
 using System.IdentityModel.Tokens.Jwt;
-using System.Runtime.CompilerServices;
 using System.Security.Claims;
 using System.Text;
+using FluentValidation;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
+using TricountApp.Helpers;
 using TricountApp.Models;
 using TricountApp.Models.Entities;
 
@@ -17,11 +18,13 @@ public class AuthController : ControllerBase
 {
     private readonly TricountContext _db;
     private readonly IConfiguration _config; // pour lire la clé du token
+    private readonly IValidator<User> _userValidator;
 
-    public AuthController(TricountContext db, IConfiguration config)
+    public AuthController(TricountContext db, IConfiguration config, IValidator<User> userValidator)
     {
         _db = db;
         _config = config;
+        _userValidator = userValidator;
     }
 
     //LoginReq represente ce que le client envoie dans le body du POST
@@ -46,8 +49,10 @@ public class AuthController : ControllerBase
             .Users.AsNoTracking()
             .SingleOrDefaultAsync(u => EF.Functions.ILike(u.Email, email));
 
-        if (user is null || user.Password != req.Password)
-            return StatusCode(403, new { Message = "invalid email or password" });
+        if (user is null || !PasswordHasher.Verify(user.Password, req.Password))
+        {
+            return StatusCode(403, new { message = "invalid user or password" });
+        }
 
         // si pas d'erreur on génère un token
         var token = GenerateJwtToken(user);
@@ -62,41 +67,38 @@ public class AuthController : ControllerBase
     [AllowAnonymous]
     public async Task<IActionResult> Signup([FromBody] SignupReq req)
     {
-        // quelques validations
-        if (
-            string.IsNullOrWhiteSpace(req.Email)
-            || string.IsNullOrWhiteSpace(req.Password)
-            || string.IsNullOrWhiteSpace(req.Name)
-        )
-            return BadRequest("un probleme avec l'email ou le password ou le Name");
-        if (req.Password.Length < 3)
-            return BadRequest("le password doit etre superieur ou egale à 3 caracteres ");
+        var user = new User
+        {
+            Email = req.Email,
+            Password = req.Password,
+            Name = req.Name,
+            Iban = req.Iban,
+            Role = Roles.BasicUser,
+        };
 
-        var email = req.Email.Trim();
-        var name = req.Name.Trim();
-        var iban = string.IsNullOrWhiteSpace(req.Iban) ? null : req.Iban.Trim();
+        //valider via FluentValidation
+        var validation = await _userValidator.ValidateAsync(user);
+
+        if (!validation.IsValid)
+        {
+            return BadRequest("ne respecte pas les conditions du validateur");
+        }
 
         //Email unique :
         var emailTaken = await _db
             .Users.AsNoTracking()
-            .AnyAsync(u => EF.Functions.ILike(u.Email, email));
+            .AnyAsync(u => EF.Functions.ILike(u.Email, req.Email));
         if (emailTaken)
             return Conflict("Email deja existant");
 
         //Name unique :
         var nameTaken = await _db
             .Users.AsNoTracking()
-            .AnyAsync(u => EF.Functions.ILike(u.Name, name));
+            .AnyAsync(u => EF.Functions.ILike(u.Name, req.Name));
         if (nameTaken)
             return Conflict("Name deja existant");
 
-        var user = new User {
-            Email = email,
-            Password = req.Password,
-            Name = name,
-            Iban = iban,
-            Role = "basic_user",
-        };
+        user.Password = PasswordHasher.Hash(req.Password);
 
         _db.Users.Add(user);
         await _db.SaveChangesAsync();

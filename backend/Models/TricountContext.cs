@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using TricountApp.Models.Entities;
+using TricountApp.Helpers;
 
 namespace TricountApp.Models;
 
@@ -99,55 +100,55 @@ public class TricountContext(DbContextOptions<TricountContext> options) : DbCont
                 {
                     Id = 1,
                     Email = "boverhaegen@epfc.eu",
-                    Password = "Password1,",
+                    Password = PasswordHasher.Hash("Password1,"),
                     Name = "Boris",
                     Iban = null,
-                    Role = "basic_User",
+                    Role = Roles.BasicUser,
                 },
                 new User
                 {
                     Id = 2,
                     Email = "bepenelle@epfc.eu",
-                    Password = "Password1,",
+                    Password = PasswordHasher.Hash("Password1,"),
                     Name = "Benoît",
                     Iban = null,
-                    Role = "basic_user",
+                    Role = Roles.BasicUser,
                 },
                 new User
                 {
                     Id = 3,
                     Email = "xapigeolet@epfc.eu",
-                    Password = "Password1,",
+                    Password = PasswordHasher.Hash("Password1,"),
                     Name = "Xavier",
                     Iban = null,
-                    Role = "basic_user",
+                    Role = Roles.BasicUser,
                 },
                 new User
                 {
                     Id = 4,
                     Email = "mamichel@epfc.eu",
-                    Password = "Password1,",
+                    Password = PasswordHasher.Hash("Password1,"),
                     Name = "Marc",
                     Iban = "BE12 1234 1234 1234",
-                    Role = "basic_User",
+                    Role = Roles.BasicUser,
                 },
                 new User
                 {
                     Id = 5,
                     Email = "gedielman@epfc.eu",
-                    Password = "Password1,",
+                    Password = PasswordHasher.Hash("Password1,"),
                     Name = "Geoffrey",
                     Iban = "BE45 4567 4567 4567",
-                    Role = "basic_user",
+                    Role = Roles.BasicUser,
                 },
                 new User
                 {
                     Id = 9,
                     Email = "admin@epfc.eu",
-                    Password = "Password1,",
+                    Password = PasswordHasher.Hash("Password1,"),
                     Name = "Admin",
                     Iban = null,
-                    Role = "admin",
+                    Role = Roles.Admin,
                 }
             );
 
