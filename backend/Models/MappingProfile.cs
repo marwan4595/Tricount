@@ -21,5 +21,19 @@ public class MappingProfile : Profile
 
         CreateMap<User, UserDto>()
             .ForMember(dest => dest.FullName, opt => opt.MapFrom(src => src.Name));
+
+        CreateMap<Repartition, RepartitionDto>();
+
+        CreateMap<Operation, OperationDto>();
+
+        // pas besoin de participationDto car au final c'est juste les info UserDto
+        CreateMap<Participation, UserDto>()
+            .ForMember(dest => dest.Id, opt => opt.MapFrom(src => src.User.Id))
+            .ForMember(dest => dest.Email, opt => opt.MapFrom(src => src.User.Email))
+            .ForMember(dest => dest.FullName, opt => opt.MapFrom(src => src.User.Name))
+            .ForMember(dest => dest.Iban, opt => opt.MapFrom(src => src.User.Iban))
+            .ForMember(dest => dest.Role, opt => opt.MapFrom(src => src.User.Role));
+
+        CreateMap<Tricount, TricountDto>();
     }
 }
