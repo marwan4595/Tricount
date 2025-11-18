@@ -15,6 +15,8 @@ namespace TricountApp.Controllers;
 [Authorize]
 public class TricountController(TricountContext context, IMapper mapper) : ControllerBase
 {
+    private readonly IMapper _mapper = mapper;
+
     // GET: rpc/ping
     [AllowAnonymous]
     [HttpGet("ping")]
@@ -43,53 +45,41 @@ public class TricountController(TricountContext context, IMapper mapper) : Contr
             return Unauthorized();
         var userId = int.Parse(userIdStr);
 
-        // cherche les tricounts que l'user à cree ou aux il participe, tri par date de derniere operation, sinon date de creation
-        var query = context
-            .Tricounts.Where(t =>
-                t.CreatorId == userId || t.Participants.Any(p => p.UserId == userId)
-            )
+        //  charge tout ce qu'il faut : participants + users, operations + repartitions
+        var tricountsQuery = context
+            .Tricounts.AsNoTracking()
+            .Include(t => t.Participants)
+            .ThenInclude(p => p.User)
+            .Include(t => t.Operations)
+            .ThenInclude(o => o.Repartitions)
+            .Where(t => t.CreatorId == userId || t.Participants.Any(p => p.UserId == userId));
+
+        // calcule la last operation date pour trier comme avant
+        var tricountsOrdered = await tricountsQuery
             .Select(t => new
             {
-                t,
-                lastOp = t.Operations.Max(o => (DateTime?)o.CreatedAt) ?? t.CreatedAt,
+                Tricount = t,
+                LastOp = t.Operations.Max(o => (DateTime?)o.CreatedAt) ?? t.CreatedAt,
             })
-            .OrderByDescending(x => x.lastOp)
-            .Select(x => new
+            .OrderByDescending(x => x.LastOp)
+            .Select(x => x.Tricount)
+            .ToListAsync();
+
+        // Mapping vers DTO
+        var dtoList = _mapper.Map<List<TricountDto>>(tricountsOrdered);
+
+        // ordre des participants et repartitions
+        foreach (var t in dtoList)
+        {
+            t.Participants = t.Participants.OrderBy(p => p.FullName).ToList();
+
+            foreach (var op in t.Operations)
             {
-                id = x.t.Id,
-                title = x.t.Title,
-                description = x.t.Description,
-                created_at = x.t.CreatedAt,
-                creator = x.t.CreatorId,
-                participants = x
-                    .t.Participants.Select(p => new
-                    {
-                        id = p.User.Id,
-                        email = p.User.Email,
-                        full_name = p.User.Name,
-                        iban = p.User.Iban,
-                        role = p.User.Role,
-                    })
-                    .OrderBy(u => u.id)
-                    .ToList(),
-                operations = x
-                    .t.Operations.Select(o => new
-                    {
-                        id = o.Id,
-                        title = o.Title,
-                        amount = o.Amount,
-                        operation_date = o.OperationDate,
-                        initiator = o.InitiatorId,
-                        created_at = o.CreatedAt,
-                        repartitions = o
-                            .Repartitions.Select(r => new { user = r.UserId, weight = r.Weight })
-                            .OrderBy(r => r.user)
-                            .ToList(),
-                    })
-                    .ToList(),
-            });
-        var data = await query.ToListAsync();
-        return Ok(data);
+                op.Repartitions = op.Repartitions.OrderBy(r => r.UserId).ToList();
+            }
+        }
+
+        return Ok(dtoList);
     }
 
     // GET: rpc/check_tricount_title_available?title=

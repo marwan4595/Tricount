@@ -2,7 +2,8 @@ namespace TricountApp.Models.Entities;
 
 //TODO: à compléter/modifier
 
-public class Tricount {
+public class Tricount
+{
     public int Id { get; set; }
     public string Title { get; set; } = null!;
     public string? Description { get; set; }
