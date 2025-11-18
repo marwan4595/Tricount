@@ -1,6 +1,7 @@
 using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
 using System.Text;
+using System.Text.Json.Serialization;
 using FluentValidation;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -61,7 +62,12 @@ public class AuthController : ControllerBase
         return Ok(new TokenRes(token));
     }
 
-    public record SignupReq(string Email, string Password, string Name, string? Iban);
+    public record SignupReq(
+        string Email,
+        string Password,
+        [property: JsonPropertyName("full_name")] string FullName,
+        string? Iban
+    );
 
     [HttpPost("signup")]
     [AllowAnonymous]
@@ -71,7 +77,7 @@ public class AuthController : ControllerBase
         {
             Email = req.Email,
             Password = req.Password,
-            Name = req.Name,
+            Name = req.FullName,
             Iban = req.Iban,
             Role = Roles.BasicUser,
         };
@@ -81,7 +87,14 @@ public class AuthController : ControllerBase
 
         if (!validation.IsValid)
         {
-            return BadRequest("ne respecte pas les conditions du validateur");
+            return BadRequest(
+                new
+                {
+                    message = "ne respecte pas les conditions du validateur",
+                    // si tu veux, tu peux ajouter les détails :
+                    // errors = validation.Errors.Select(e => new { field = e.PropertyName, error = e.ErrorMessage })
+                }
+            );
         }
 
         //Email unique :
@@ -89,14 +102,14 @@ public class AuthController : ControllerBase
             .Users.AsNoTracking()
             .AnyAsync(u => EF.Functions.ILike(u.Email, req.Email));
         if (emailTaken)
-            return Conflict("Email deja existant");
+            return Conflict(new { message = "Email deja existant" });
 
         //Name unique :
         var nameTaken = await _db
             .Users.AsNoTracking()
-            .AnyAsync(u => EF.Functions.ILike(u.Name, req.Name));
+            .AnyAsync(u => EF.Functions.ILike(u.Name, req.FullName));
         if (nameTaken)
-            return Conflict("Name deja existant");
+            return Conflict(new { message = "Name deja existant" });
 
         user.Password = PasswordHasher.Hash(req.Password);
 

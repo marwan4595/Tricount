@@ -45,14 +45,32 @@ public class TricountController(TricountContext context, IMapper mapper) : Contr
             return Unauthorized();
         var userId = int.Parse(userIdStr);
 
-        //  charge tout ce qu'il faut : participants + users, operations + repartitions
-        var tricountsQuery = context
+        // recupere le user pour connaitre son role
+        var currentUser = await context
+            .Users.AsNoTracking()
+            .SingleOrDefaultAsync(u => u.Id == userId);
+
+        if (currentUser is null)
+            return Unauthorized();
+
+        var isAdmin = currentUser.Role == Roles.Admin;
+
+        // base query avec les includes necessaires
+        IQueryable<Tricount> tricountsQuery = context
             .Tricounts.AsNoTracking()
             .Include(t => t.Participants)
             .ThenInclude(p => p.User)
             .Include(t => t.Operations)
-            .ThenInclude(o => o.Repartitions)
-            .Where(t => t.CreatorId == userId || t.Participants.Any(p => p.UserId == userId));
+            .ThenInclude(o => o.Repartitions);
+
+        // filtre différent selon le role
+        if (!isAdmin)
+        {
+            tricountsQuery = tricountsQuery.Where(t =>
+                t.CreatorId == userId || t.Participants.Any(p => p.UserId == userId)
+            );
+            // si admin alors pas de filtre sur les tricounts
+        }
 
         // calcule la last operation date pour trier comme avant
         var tricountsOrdered = await tricountsQuery
@@ -71,7 +89,11 @@ public class TricountController(TricountContext context, IMapper mapper) : Contr
         // ordre des participants et repartitions
         foreach (var t in dtoList)
         {
+            // trie les participants
             t.Participants = t.Participants.OrderBy(p => p.FullName).ToList();
+
+            // trie les opérations par CreatedAt décroissant
+            t.Operations = t.Operations.OrderByDescending(o => o.CreatedAt).ToList();
 
             foreach (var op in t.Operations)
             {

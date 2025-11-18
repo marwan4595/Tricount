@@ -32,8 +32,8 @@ public class UserValidator : AbstractValidator<User>
             .WithMessage("Full name is too short.");
 
         RuleFor(u => u.Iban)
-            .MaximumLength(34)
-            .When(u => !string.IsNullOrEmpty(u.Iban))
+            .Matches(@"^BE\d{2} \d{4} \d{4} \d{4}$")
+            .When(u => !string.IsNullOrWhiteSpace(u.Iban))
             .WithMessage("Invalid IBAN format.");
     }
 }
