@@ -85,25 +85,23 @@ public class TricountController(TricountContext context, IMapper mapper) : Contr
         return Ok(data);
     }
 
-    // GET: rpc/check_tricount_title_available?title=
-    [AllowAnonymous] // volontair
-    [HttpGet("check_tricount_title_available")]
-    public async Task<IActionResult> CheckTricountTitleAvailable([FromQuery] string title) {
+
+    [HttpPost("check_tricount_title_available")]
+    public async Task<IActionResult> CheckTricountTitleAvailable([FromForm] string title,
+    [FromForm] int tricount_id) {
         if (string.IsNullOrWhiteSpace(title)) {
             return BadRequest("no title");
         }
         var user = User.FindFirstValue(ClaimTypes.NameIdentifier); // cherche le user dans le token
-        if (string.IsNullOrEmpty(user)) {
-            return Unauthorized(); //si user null aps dans le token pas autoriser
-        }
-        var userId = int.Parse(user);
+        if (!int.TryParse(user, out var userId))
+            return Unauthorized();
 
         title = title.Trim();
-        var exists = await context
-            .Tricounts.Where(t =>
-                t.CreatorId == userId || t.Participants.Any(p => p.UserId == userId)
-            )
-            .AnyAsync(t => EF.Functions.ILike(t.Title, title)); // attention fonctionne qu'avc postgres
+        // vérifier uniquement les tricount créés par l'utilisateur
+        var exists = await context.Tricounts
+            .Where(t => t.CreatorId == userId)
+            .Where(t => t.Id != tricount_id)
+            .AnyAsync(t => EF.Functions.ILike(t.Title, title));
 
         return Ok(new { available = !exists });
     }
@@ -115,7 +113,7 @@ public class TricountController(TricountContext context, IMapper mapper) : Contr
         if (!int.TryParse(user, out var userId)) {
             return Unauthorized();
         }
-            
+
         var tricount = await context.Tricounts.FindAsync(id);
         if (tricount is null) {
             return NotFound();
