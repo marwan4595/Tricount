@@ -228,39 +228,6 @@ public class TricountController(TricountContext context, IMapper mapper) : Contr
             .Where(o => o.TricountId == tricount_id)
             .ToListAsync();
 
-        // participants du tricount
-        var participantIds = await context.Participations
-            .Where(p => p.TricountId == tricount_id)
-            .Select(p => p.UserId)
-            .Distinct()
-            .ToListAsync();
-
-        //payé
-        var paidByUser = operations
-            .GroupBy(o => o.InitiatorId)
-            .ToDictionary(
-          g => g.Key,
-          g => g.Sum(o => o.Amount)
-        );
-
-        //a payé
-        var dueByUser = new Dictionary<int, decimal>();
-
-        foreach (var op in operations) {
-            var totalWeight = op.Repartitions.Sum(r => r.Weight);
-            if (totalWeight == 0)
-                continue;
-
-            foreach (var rep in op.Repartitions) {
-                var share = op.Amount * rep.Weight / totalWeight;
-
-                if (!dueByUser.ContainsKey(rep.UserId))
-                    dueByUser[rep.UserId] = 0m;
-
-                dueByUser[rep.UserId] += share;
-            }
-        }
-
         return Ok(new List<object>());
 
 
