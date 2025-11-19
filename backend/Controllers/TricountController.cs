@@ -200,4 +200,21 @@ public class TricountController(TricountContext context, IMapper mapper) : Contr
         await context.SaveChangesAsync();
         return NoContent();
     }
+
+    [HttpGet("get_tricount_balance")]
+    public async Task<IActionResult> GetTricountBalance([FromQuery] int tricount_id) {
+        // Vérifier que l'utilisateur est connecté
+        var userIdStr = User.FindFirstValue(ClaimTypes.NameIdentifier);
+        if (!int.TryParse(userIdStr, out var userId))
+            return Unauthorized();
+
+        // Vérifier que le tricount existe
+        var tricount = await context.Tricounts.FindAsync(tricount_id);
+        if (tricount is null)
+            return NotFound("tricount not found");
+
+        
+        return Ok(new List<object>());
+    }
+
 }
