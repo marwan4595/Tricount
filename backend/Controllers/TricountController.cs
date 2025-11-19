@@ -261,8 +261,25 @@ public class TricountController(TricountContext context, IMapper mapper) : Contr
                 dueByUser[rep.UserId] += share;
             }
         }
-        
-        return Ok(new List<object>());
+
+        var result = participantIds
+       .OrderBy(id => id)
+       .Select(uid => {
+           paidByUser.TryGetValue(uid, out var paid);
+           dueByUser.TryGetValue(uid, out var due);
+
+           var balance = paid - due;
+
+           return new {
+               user = uid,
+               paid,
+               due,
+               balance
+           };
+       })
+       .ToList();
+
+        return Ok(result);
 
     }
 
