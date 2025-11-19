@@ -194,11 +194,9 @@ public class TricountController(TricountContext context, IMapper mapper) : Contr
     public async Task<IActionResult> DeleteOperation([FromQuery] int id)
     {
         var userIdStr = User.FindFirstValue(ClaimTypes.NameIdentifier);
-        if (string.IsNullOrEmpty(userIdStr))
-        {
-            return Unauthorized();
-        }
-        var userId = int.Parse(userIdStr);
+
+        if (!int.TryParse(userIdStr, out var userId))
+            return Unauthorized();    
 
         var op = await context.Operations.FirstOrDefaultAsync(o => o.Id == id);
         if (op is null)
