@@ -210,10 +210,23 @@ public class TricountController(TricountContext context, IMapper mapper) : Contr
 
         // Vérifier que le tricount existe
         var tricount = await context.Tricounts.FindAsync(tricount_id);
+
+
         if (tricount is null)
             return NotFound("tricount not found");
 
-        
+        // utilisateur est créateur ou participant
+        var isParticipant = tricount.CreatorId == userId
+            || tricount.Participants.Any(p => p.UserId == userId);
+
+        if (!isParticipant)
+            return Forbid("access denied");
+
+        // opérations du tricount avec répartitions
+        var operations = await context.Operations
+            .Include(o => o.Repartitions)
+            .Where(o => o.TricountId == tricount_id)
+            .ToListAsync();
         return Ok(new List<object>());
     }
 
