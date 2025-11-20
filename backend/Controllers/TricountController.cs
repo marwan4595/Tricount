@@ -134,19 +134,19 @@ public class TricountController(TricountContext context, IMapper mapper) : Contr
     }
 
     [HttpPost("save_tricount")]
-    public async Task<IActionResult> SaveTricount([FromBody] Tricount body) {
+    public async Task<IActionResult> SaveTricount([FromBody] SaveTricountDto dto) {
         var userIdStr = User.FindFirstValue(ClaimTypes.NameIdentifier);
         if (string.IsNullOrEmpty(userIdStr))
             return Unauthorized();
         var userId = int.Parse(userIdStr);
 
-        if (string.IsNullOrWhiteSpace(body.Title))
+        if (string.IsNullOrWhiteSpace(dto.Title))
             return BadRequest("title required");
-        body.Title = body.Title.Trim();
+
+        dto.Title = dto.Title.Trim();
 
         //
-        var participantIds = (body.Participants ?? new List<Participation>())
-            .Select(p => p.UserId)
+        var participantIds = (dto.Participants ?? new List<int>())
             .Distinct()
             .ToList();
 
@@ -161,8 +161,8 @@ public class TricountController(TricountContext context, IMapper mapper) : Contr
             return BadRequest("one or more participant ids are invalid");
 
         var tricount = new Tricount {
-            Title = body.Title,
-            Description = body.Description,
+            Title = dto.Title,
+            Description = dto.Description,
             CreatedAt = DateTime.UtcNow,
             CreatorId = userId,
         };
