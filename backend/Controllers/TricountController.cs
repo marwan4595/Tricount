@@ -20,16 +20,14 @@ public class TricountController(TricountContext context, IMapper mapper) : Contr
     // GET: rpc/ping
     [AllowAnonymous]
     [HttpGet("ping")]
-    public ActionResult<string> Ping()
-    {
+    public ActionResult<string> Ping() {
         return "\"Hello from project prid-2526-a07!\"";
     }
 
     // POST: rpc/reset_database
     [AllowAnonymous]
     [HttpPost("reset_database")]
-    public async Task<ActionResult> ResetDatabase()
-    {
+    public async Task<ActionResult> ResetDatabase() {
         await context.Database.EnsureDeletedAsync();
         await context.Database.EnsureCreatedAsync();
         return NoContent();
@@ -37,8 +35,7 @@ public class TricountController(TricountContext context, IMapper mapper) : Contr
 
     //GET: rpc/get_my_tricounts
     [HttpGet("get_my_tricounts")]
-    public async Task<IActionResult> GetMyTricounts()
-    {
+    public async Task<IActionResult> GetMyTricounts() {
         //s'assurer qu il y a un user connecter
         var userIdStr = User.FindFirstValue(ClaimTypes.NameIdentifier);
         if (string.IsNullOrEmpty(userIdStr))
@@ -104,53 +101,46 @@ public class TricountController(TricountContext context, IMapper mapper) : Contr
         return Ok(dtoList);
     }
 
-    // GET: rpc/check_tricount_title_available?title=
-    [AllowAnonymous] // volontair
-    [HttpGet("check_tricount_title_available")]
-    public async Task<IActionResult> CheckTricountTitleAvailable([FromQuery] string title)
-    {
-        if (string.IsNullOrWhiteSpace(title))
-        {
+
+    [HttpPost("check_tricount_title_available")]
+    public async Task<IActionResult> CheckTricountTitleAvailable([FromForm] string title,
+    [FromForm] int tricount_id) {
+        if (string.IsNullOrWhiteSpace(title)) {
             return BadRequest("no title");
         }
         var user = User.FindFirstValue(ClaimTypes.NameIdentifier); // cherche le user dans le token
-        if (string.IsNullOrEmpty(user))
-        {
-            return Unauthorized(); //si user null aps dans le token pas autoriser
-        }
-        var userId = int.Parse(user);
+        if (!int.TryParse(user, out var userId))
+            return Unauthorized();
 
         title = title.Trim();
-        var exists = await context
-            .Tricounts.Where(t =>
-                t.CreatorId == userId || t.Participants.Any(p => p.UserId == userId)
-            )
-            .AnyAsync(t => EF.Functions.ILike(t.Title, title)); // attention fonctionne qu'avc postgres
+        // vérifier uniquement les tricount créés par l'utilisateur
+        var exists = await context.Tricounts
+            .Where(t => t.CreatorId == userId)
+            .Where(t => t.Id != tricount_id)
+            .AnyAsync(t => EF.Functions.ILike(t.Title, title));
 
         return Ok(new { available = !exists });
     }
 
-    [AllowAnonymous] // volontaire
+
     [HttpPost("delete_tricount")]
-    public async Task<IActionResult> DeleteTricount([FromQuery] int id)
-    {
+    public async Task<IActionResult> DeleteTricount([FromQuery] int id) {
         var user = User.FindFirstValue(ClaimTypes.NameIdentifier); // cherche le user dans le token
-        if (string.IsNullOrEmpty(user))
-        {
-            return Unauthorized(); //si user null aps dans le token pas autoriser
+        if (!int.TryParse(user, out var userId)) {
+            return Unauthorized();
         }
-        var userId = int.Parse(user);
 
         var tricount = await context.Tricounts.FindAsync(id);
-        if (tricount is null)
-        {
+        if (tricount is null) {
             return NotFound();
         }
 
-        if (tricount.CreatorId != userId)
-        {
-            return Forbid("Only creator can delete this tricount");
+        var isAdmin = User.IsInRole("admin");
+        if (!isAdmin) {
+            if (tricount.CreatorId != userId)
+                return Forbid("access denied");
         }
+
         context.Tricounts.Remove(tricount);
         await context.SaveChangesAsync();
 
@@ -158,8 +148,7 @@ public class TricountController(TricountContext context, IMapper mapper) : Contr
     }
 
     [HttpPost("save_tricount")]
-    public async Task<IActionResult> SaveTricount([FromBody] Tricount body)
-    {
+    public async Task<IActionResult> SaveTricount([FromBody] Tricount body) {
         var userIdStr = User.FindFirstValue(ClaimTypes.NameIdentifier);
         if (string.IsNullOrEmpty(userIdStr))
             return Unauthorized();
@@ -185,8 +174,7 @@ public class TricountController(TricountContext context, IMapper mapper) : Contr
         if (existingUserIds.Count != participantIds.Count)
             return BadRequest("one or more participant ids are invalid");
 
-        var tricount = new Tricount
-        {
+        var tricount = new Tricount {
             Title = body.Title,
             Description = body.Description,
             CreatedAt = DateTime.UtcNow,
@@ -203,14 +191,11 @@ public class TricountController(TricountContext context, IMapper mapper) : Contr
     }
 
     [HttpPost("delete_operation")]
-    public async Task<IActionResult> DeleteOperation([FromQuery] int id)
-    {
+    public async Task<IActionResult> DeleteOperation([FromQuery] int id) {
         var userIdStr = User.FindFirstValue(ClaimTypes.NameIdentifier);
-        if (string.IsNullOrEmpty(userIdStr))
-        {
+
+        if (!int.TryParse(userIdStr, out var userId))
             return Unauthorized();
-        }
-        var userId = int.Parse(userIdStr);
 
         var op = await context.Operations.FirstOrDefaultAsync(o => o.Id == id);
         if (op is null)
@@ -218,8 +203,7 @@ public class TricountController(TricountContext context, IMapper mapper) : Contr
 
         //verif admin ou participant
         var isAdmin = User.IsInRole("admin");
-        if (!isAdmin)
-        {
+        if (!isAdmin) {
             // doit participer au tricount de l’opération
             var participates = await context.Participations.AnyAsync(p =>
                 p.TricountId == op.TricountId && p.UserId == userId
@@ -232,4 +216,70 @@ public class TricountController(TricountContext context, IMapper mapper) : Contr
         await context.SaveChangesAsync();
         return NoContent();
     }
+
+    [HttpGet("get_tricount_balance")]
+    public async Task<IActionResult> GetTricountBalance([FromQuery] int tricount_id) {
+        // Vérifier que l'utilisateur est connecté
+        var userIdStr = User.FindFirstValue(ClaimTypes.NameIdentifier);
+        if (!int.TryParse(userIdStr, out var userId))
+            return Unauthorized();
+
+        // Vérifier que le tricount existe
+        var tricount = await context.Tricounts.FindAsync(tricount_id);
+
+
+        if (tricount is null)
+            return NotFound("tricount not found");
+
+        // utilisateur est créateur ou participant
+        var isParticipant = tricount.CreatorId == userId
+            || tricount.Participants.Any(p => p.UserId == userId);
+
+        if (!isParticipant)
+            return Forbid("access denied");
+
+        // opérations du tricount avec répartitions
+        var operations = await context.Operations
+            .Include(o => o.Repartitions)
+            .Where(o => o.TricountId == tricount_id)
+            .ToListAsync();
+
+
+        // participants du tricount
+        var participantIds = await context.Participations
+            .Where(p => p.TricountId == tricount_id)
+            .Select(p => p.UserId)
+            .Distinct()
+            .ToListAsync();
+
+        //payé
+        var paidByUser = operations
+            .GroupBy(o => o.InitiatorId)
+            .ToDictionary(
+          g => g.Key,
+          g => g.Sum(o => o.Amount)
+        );
+
+        //a payé
+        var dueByUser = new Dictionary<int, decimal>();
+
+        foreach (var op in operations) {
+            var totalWeight = op.Repartitions.Sum(r => r.Weight);
+            if (totalWeight == 0)
+                continue;
+
+            foreach (var rep in op.Repartitions) {
+                var share = op.Amount * rep.Weight / totalWeight;
+
+                if (!dueByUser.ContainsKey(rep.UserId))
+                    dueByUser[rep.UserId] = 0m;
+
+                dueByUser[rep.UserId] += share;
+            }
+        }
+        
+        return Ok(new List<object>());
+
+    }
+
 }
