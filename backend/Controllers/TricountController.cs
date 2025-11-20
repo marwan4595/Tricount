@@ -90,7 +90,7 @@ public class TricountController(TricountContext context, IMapper mapper) : Contr
     [HttpPost("check_tricount_title_available")]
     public async Task<IActionResult> CheckTricountTitleAvailable(
         [FromBody] CheckTricountTitleAvailableDto body) {
-        
+
         if (body == null || string.IsNullOrWhiteSpace(body.Title))
             return BadRequest("no title");
 
@@ -177,25 +177,38 @@ public class TricountController(TricountContext context, IMapper mapper) : Contr
     }
 
     [HttpPost("delete_operation")]
-    public async Task<IActionResult> DeleteOperation([FromQuery] int id) {
+    public async Task<IActionResult> DeleteOperation([FromBody] DeleteOperationDto body) {
         var userIdStr = User.FindFirstValue(ClaimTypes.NameIdentifier);
 
         if (!int.TryParse(userIdStr, out var userId))
             return Unauthorized();
 
-        var op = await context.Operations.FirstOrDefaultAsync(o => o.Id == id);
-        if (op is null)
-            return NotFound("operation not found");
+        var op = await context.Operations.FirstOrDefaultAsync(o => o.Id == body.Id);
+        if (op is null) {
+            // 400 + JSON comme PostgREST
+            return BadRequest(new {
+                code = "P0001",
+                details = (string?)null,
+                hint = (string?)null,
+                message = "operation not found"
+            });
+        }
 
         //verif admin ou participant
-        var isAdmin = User.IsInRole("admin");
+        var isAdmin = User.IsInRole(Roles.Admin);
         if (!isAdmin) {
             // doit participer au tricount de l’opération
             var participates = await context.Participations.AnyAsync(p =>
                 p.TricountId == op.TricountId && p.UserId == userId
             );
-            if (!participates)
-                return Forbid("access denied");
+            if (!participates) {
+                return BadRequest(new {
+                    code = "P0001",
+                    details = (string?)null,
+                    hint = (string?)null,
+                    message = "access denied"
+                });
+            }
         }
 
         context.Operations.Remove(op); // Repartitions supprimées via cascade
