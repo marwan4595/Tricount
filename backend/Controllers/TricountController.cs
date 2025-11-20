@@ -6,6 +6,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration.UserSecrets;
 using TricountApp.Models;
+using TricountApp.Models.DTO;
 using TricountApp.Models.Entities;
 
 namespace TricountApp.Controllers;
@@ -87,23 +88,24 @@ public class TricountController(TricountContext context, IMapper mapper) : Contr
 
 
     [HttpPost("check_tricount_title_available")]
-    public async Task<IActionResult> CheckTricountTitleAvailable([FromForm] string title,
-    [FromForm] int tricount_id) {
-        if (string.IsNullOrWhiteSpace(title)) {
+    public async Task<IActionResult> CheckTricountTitleAvailable(
+        [FromBody] CheckTricountTitleAvailableDto body) {
+        
+        if (body == null || string.IsNullOrWhiteSpace(body.Title))
             return BadRequest("no title");
-        }
+
         var user = User.FindFirstValue(ClaimTypes.NameIdentifier); // cherche le user dans le token
         if (!int.TryParse(user, out var userId))
             return Unauthorized();
 
-        title = title.Trim();
+        var title = body.Title.Trim();
         // vérifier uniquement les tricount créés par l'utilisateur
         var exists = await context.Tricounts
             .Where(t => t.CreatorId == userId)
-            .Where(t => t.Id != tricount_id)
+            .Where(t => t.Id != body.TricountId)
             .AnyAsync(t => EF.Functions.ILike(t.Title, title));
 
-        return Ok(new { available = !exists });
+        return Ok(!exists);
     }
 
 
