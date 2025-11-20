@@ -224,17 +224,25 @@ public class TricountController(TricountContext context, IMapper mapper) : Contr
             return Unauthorized();
 
         // Vérifier que le tricount existe
-        var tricount = await context.Tricounts.FindAsync(tricount_id);
-
+        var tricount = await context.Tricounts
+        .Include(t => t.Participants)
+        .FirstOrDefaultAsync(t => t.Id == tricount_id);
 
         if (tricount is null)
-            return NotFound("tricount not found");
+            return StatusCode(404,new { message = "tricount not found"});
+
+        var currentUserRole = await context.Users
+        .Where(u => u.Id == userId)
+        .Select(u => u.Role)
+        .FirstOrDefaultAsync();
+        
+        var isAdmin = currentUserRole == Roles.Admin;
 
         // utilisateur est créateur ou participant
         var isParticipant = tricount.CreatorId == userId
             || tricount.Participants.Any(p => p.UserId == userId);
 
-        if (!isParticipant)
+        if (!isAdmin && !isParticipant)
             return Forbid("access denied");
 
         // opérations du tricount avec répartitions
@@ -249,14 +257,15 @@ public class TricountController(TricountContext context, IMapper mapper) : Contr
             .Where(p => p.TricountId == tricount_id)
             .Select(p => p.UserId)
             .Distinct()
+            .OrderBy(id => id)
             .ToListAsync();
 
         //payé
         var paidByUser = operations
             .GroupBy(o => o.InitiatorId)
             .ToDictionary(
-          g => g.Key,
-          g => g.Sum(o => o.Amount)
+                g => g.Key,
+                g => g.Sum(o => o.Amount)
         );
 
         //a payé
@@ -277,19 +286,23 @@ public class TricountController(TricountContext context, IMapper mapper) : Contr
             }
         }
 
+        static decimal Trunc2(decimal value)
+        => Math.Truncate(value * 100m) / 100m;
+
         var result = participantIds
-       .OrderBy(id => id)
        .Select(uid => {
            paidByUser.TryGetValue(uid, out var paid);
            dueByUser.TryGetValue(uid, out var due);
 
-           var balance = paid - due;
+           var paidTrunc = Trunc2(paid);
+            var dueTrunc = Trunc2(due);
+            var balanceTrunc = Trunc2(paid - due);
 
            return new {
                user = uid,
-               paid,
-               due,
-               balance
+               paid = (double)paidTrunc,
+               due = (double)dueTrunc,
+               balance = (double)balanceTrunc
            };
        })
        .ToList();
