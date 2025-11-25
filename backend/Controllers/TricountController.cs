@@ -6,6 +6,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration.UserSecrets;
 using TricountApp.Models;
+using TricountApp.Models.DTO;
 using TricountApp.Models.Entities;
 
 namespace TricountApp.Controllers;
@@ -103,23 +104,24 @@ public class TricountController(TricountContext context, IMapper mapper) : Contr
 
 
     [HttpPost("check_tricount_title_available")]
-    public async Task<IActionResult> CheckTricountTitleAvailable([FromForm] string title,
-    [FromForm] int tricount_id) {
-        if (string.IsNullOrWhiteSpace(title)) {
+    public async Task<IActionResult> CheckTricountTitleAvailable(
+        [FromBody] CheckTricountTitleAvailableDto body) {
+
+        if (body == null || string.IsNullOrWhiteSpace(body.Title))
             return BadRequest("no title");
-        }
+
         var user = User.FindFirstValue(ClaimTypes.NameIdentifier); // cherche le user dans le token
         if (!int.TryParse(user, out var userId))
             return Unauthorized();
 
-        title = title.Trim();
+        var title = body.Title.Trim();
         // vérifier uniquement les tricount créés par l'utilisateur
         var exists = await context.Tricounts
             .Where(t => t.CreatorId == userId)
-            .Where(t => t.Id != tricount_id)
+            .Where(t => t.Id != body.TricountId)
             .AnyAsync(t => EF.Functions.ILike(t.Title, title));
 
-        return Ok(new { available = !exists });
+        return Ok(!exists);
     }
 
 
@@ -148,19 +150,19 @@ public class TricountController(TricountContext context, IMapper mapper) : Contr
     }
 
     [HttpPost("save_tricount")]
-    public async Task<IActionResult> SaveTricount([FromBody] Tricount body) {
+    public async Task<IActionResult> SaveTricount([FromBody] SaveTricountDto dto) {
         var userIdStr = User.FindFirstValue(ClaimTypes.NameIdentifier);
         if (string.IsNullOrEmpty(userIdStr))
             return Unauthorized();
         var userId = int.Parse(userIdStr);
 
-        if (string.IsNullOrWhiteSpace(body.Title))
+        if (string.IsNullOrWhiteSpace(dto.Title))
             return BadRequest("title required");
-        body.Title = body.Title.Trim();
+
+        dto.Title = dto.Title.Trim();
 
         //
-        var participantIds = (body.Participants ?? new List<Participation>())
-            .Select(p => p.UserId)
+        var participantIds = (dto.Participants ?? new List<int>())
             .Distinct()
             .ToList();
 
@@ -175,8 +177,8 @@ public class TricountController(TricountContext context, IMapper mapper) : Contr
             return BadRequest("one or more participant ids are invalid");
 
         var tricount = new Tricount {
-            Title = body.Title,
-            Description = body.Description,
+            Title = dto.Title,
+            Description = dto.Description,
             CreatedAt = DateTime.UtcNow,
             CreatorId = userId,
         };
@@ -191,25 +193,38 @@ public class TricountController(TricountContext context, IMapper mapper) : Contr
     }
 
     [HttpPost("delete_operation")]
-    public async Task<IActionResult> DeleteOperation([FromQuery] int id) {
+    public async Task<IActionResult> DeleteOperation([FromBody] DeleteOperationDto body) {
         var userIdStr = User.FindFirstValue(ClaimTypes.NameIdentifier);
 
         if (!int.TryParse(userIdStr, out var userId))
             return Unauthorized();
 
-        var op = await context.Operations.FirstOrDefaultAsync(o => o.Id == id);
-        if (op is null)
-            return NotFound("operation not found");
+        var op = await context.Operations.FirstOrDefaultAsync(o => o.Id == body.Id);
+        if (op is null) {
+            // 400 + JSON comme PostgREST
+            return BadRequest(new {
+                code = "P0001",
+                details = (string?)null,
+                hint = (string?)null,
+                message = "operation not found"
+            });
+        }
 
         //verif admin ou participant
-        var isAdmin = User.IsInRole("admin");
+        var isAdmin = User.IsInRole(Roles.Admin);
         if (!isAdmin) {
             // doit participer au tricount de l’opération
             var participates = await context.Participations.AnyAsync(p =>
                 p.TricountId == op.TricountId && p.UserId == userId
             );
-            if (!participates)
-                return Forbid("access denied");
+            if (!participates) {
+                return BadRequest(new {
+                    code = "P0001",
+                    details = (string?)null,
+                    hint = (string?)null,
+                    message = "access denied"
+                });
+            }
         }
 
         context.Operations.Remove(op); // Repartitions supprimées via cascade
@@ -225,17 +240,25 @@ public class TricountController(TricountContext context, IMapper mapper) : Contr
             return Unauthorized();
 
         // Vérifier que le tricount existe
-        var tricount = await context.Tricounts.FindAsync(tricount_id);
-
+        var tricount = await context.Tricounts
+        .Include(t => t.Participants)
+        .FirstOrDefaultAsync(t => t.Id == tricount_id);
 
         if (tricount is null)
-            return NotFound("tricount not found");
+            return StatusCode(404,new { message = "tricount not found"});
+
+        var currentUserRole = await context.Users
+        .Where(u => u.Id == userId)
+        .Select(u => u.Role)
+        .FirstOrDefaultAsync();
+        
+        var isAdmin = currentUserRole == Roles.Admin;
 
         // utilisateur est créateur ou participant
         var isParticipant = tricount.CreatorId == userId
             || tricount.Participants.Any(p => p.UserId == userId);
 
-        if (!isParticipant)
+        if (!isAdmin && !isParticipant)
             return Forbid("access denied");
 
         // opérations du tricount avec répartitions
@@ -250,14 +273,15 @@ public class TricountController(TricountContext context, IMapper mapper) : Contr
             .Where(p => p.TricountId == tricount_id)
             .Select(p => p.UserId)
             .Distinct()
+            .OrderBy(id => id)
             .ToListAsync();
 
         //payé
         var paidByUser = operations
             .GroupBy(o => o.InitiatorId)
             .ToDictionary(
-          g => g.Key,
-          g => g.Sum(o => o.Amount)
+                g => g.Key,
+                g => g.Sum(o => o.Amount)
         );
 
         //a payé
@@ -278,19 +302,23 @@ public class TricountController(TricountContext context, IMapper mapper) : Contr
             }
         }
 
+        static decimal Trunc2(decimal value)
+        => Math.Truncate(value * 100m) / 100m;
+
         var result = participantIds
-       .OrderBy(id => id)
        .Select(uid => {
            paidByUser.TryGetValue(uid, out var paid);
            dueByUser.TryGetValue(uid, out var due);
 
-           var balance = paid - due;
+           var paidTrunc = Trunc2(paid);
+            var dueTrunc = Trunc2(due);
+            var balanceTrunc = Trunc2(paid - due);
 
            return new {
                user = uid,
-               paid,
-               due,
-               balance
+               paid = (double)paidTrunc,
+               due = (double)dueTrunc,
+               balance = (double)balanceTrunc
            };
        })
        .ToList();
