@@ -7,6 +7,7 @@ using TricountApp.Models.Entities;
 namespace TricountApp.Models.Validators;
 
 public class SaveTricountDtoValidator : AbstractValidator<SaveTricountDto> {
+    
     public SaveTricountDtoValidator(TricountContext context, int currentUserId) {
 
         // Titre : obligatoire + min 3 caractères
@@ -33,8 +34,8 @@ public class SaveTricountDtoValidator : AbstractValidator<SaveTricountDto> {
 
         // Participants : la liste doit exister (on ajoutera le créateur côté serveur)
         RuleFor(x => x.Participants)
+            .Must(p=> p != null && p.Count > 0)
+            .When(x => x.Id != 0)
             .NotNull().WithMessage("Participants list is required.");
-        // Optionnel : tu peux forcer au moins 1 participant (en plus du créateur)
-        // .Must(p => p.Count > 0).WithMessage("At least one participant is required.");
     }
 }

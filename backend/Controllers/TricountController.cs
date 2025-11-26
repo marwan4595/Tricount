@@ -288,7 +288,7 @@ public class TricountController(TricountContext context, IMapper mapper) : Contr
                             .Select(r => new { user = r.UserId, weight = r.Weight })
                             .ToList(),
                     })
-                    .ToList(),d
+                    .ToList(),
             })
             .SingleAsync();
 
