@@ -7,6 +7,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration.UserSecrets;
 using TricountApp.Models;
 using TricountApp.Models.DTO;
+using TricountApp.Models.Dtos;
 using TricountApp.Models.Entities;
 
 namespace TricountApp.Controllers;
