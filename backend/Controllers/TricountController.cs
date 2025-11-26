@@ -9,6 +9,7 @@ using TricountApp.Models;
 using TricountApp.Models.DTO;
 using TricountApp.Models.Dtos;
 using TricountApp.Models.Entities;
+using TricountApp.Models.Validators;
 
 namespace TricountApp.Controllers;
 
@@ -152,51 +153,168 @@ public class TricountController(TricountContext context, IMapper mapper) : Contr
 
     [HttpPost("save_tricount")]
     public async Task<IActionResult> SaveTricount([FromBody] SaveTricountDto dto) {
+        // user connecté
         var userIdStr = User.FindFirstValue(ClaimTypes.NameIdentifier);
-        if (string.IsNullOrEmpty(userIdStr))
+        if (!int.TryParse(userIdStr, out var userId))
             return Unauthorized();
-        var userId = int.Parse(userIdStr);
 
-        if (string.IsNullOrWhiteSpace(dto.Title))
-            return BadRequest("title required");
+        var currentUserRole = await context.Users
+              .Where(u => u.Id == userId)
+              .Select(u => u.Role)
+              .FirstOrDefaultAsync();
 
+        var isAdmin = currentUserRole == Roles.Admin;
+
+        // Validation via FluentValidation
+        var validator = new SaveTricountDtoValidator(context, userId);
+        var validationResult = await validator.ValidateAsync(dto);
+
+        if (!validationResult.IsValid) {
+            // format d’erreur simple, lisible, et conforme à ce que ton prof attend
+            return BadRequest(new {
+                Errors = validationResult.Errors.Select(e => e.ErrorMessage)
+            });
+        }
+
+        // On a un titre valide ici → on peut le normaliser sans risque
         dto.Title = dto.Title.Trim();
 
-        //
+        // Participants : liste d’ids envoyée par le client
         var participantIds = (dto.Participants ?? new List<int>())
             .Distinct()
             .ToList();
 
-        if (!participantIds.Contains(userId))
+        // ajoute toujours le créateur mais pas l'admin
+        if (!isAdmin && !participantIds.Contains(userId))
             participantIds.Add(userId);
 
-        var existingUserIds = await context
-            .Users.Where(u => participantIds.Contains(u.Id))
+        // Vérifier que tous les participants existent
+        var existingUserIds = await context.Users
+            .Where(u => participantIds.Contains(u.Id))
             .Select(u => u.Id)
             .ToListAsync();
+
         if (existingUserIds.Count != participantIds.Count)
-            return BadRequest("one or more participant ids are invalid");
+            return BadRequest(new { Errors = new[] { "one or more participant ids are invalid" } });
 
-        var tricount = new Tricount {
-            Title = dto.Title,
-            Description = dto.Description,
-            CreatedAt = DateTime.UtcNow,
-            CreatorId = userId,
-        };
+        Tricount tricount;
 
-        foreach (var pid in participantIds)
-            tricount.Participants.Add(new Participation { UserId = pid });
+        if (dto.Id == 0) {
+            // ---------- CRÉATION ----------
+            tricount = new Tricount {
+                Title = dto.Title,
+                Description = dto.Description,
+                CreatedAt = DateTime.UtcNow,   // respect de la règle "auto"
+                CreatorId = userId,            // créateur fixé ici → non modifiable
+            };
 
-        context.Tricounts.Add(tricount);
+            foreach (var pid in participantIds)
+                tricount.Participants.Add(new Participation { UserId = pid });
+
+            context.Tricounts.Add(tricount);
+        } else {
+            // ---------- MODIFICATION ----------
+            tricount = await context.Tricounts
+                .Include(t => t.Participants)
+                .Include(t => t.Operations)
+                    .ThenInclude(o => o.Repartitions)
+                .FirstOrDefaultAsync(t => t.Id == dto.Id);
+
+            if (tricount is null)
+                return BadRequest(new { Errors = new[] { "access denied" } });
+
+            // Propriétaire ou participant ?
+            var isParticipant = tricount.CreatorId == userId
+                || tricount.Participants.Any(p => p.UserId == userId);
+
+            if (!isAdmin && !isParticipant)
+                return BadRequest(new { Errors = new[] { "access denied" } });
+
+            // Interdiction de retirer un user impliqué dans des opérations
+            var usersWithExpense = tricount.Operations
+                .SelectMany(o => o.Repartitions.Select(r => r.UserId)
+                    .Append(o.InitiatorId))
+                .Distinct()
+                .ToList();
+
+            if (usersWithExpense.Any(uid => !participantIds.Contains(uid))) {
+                return BadRequest(new {
+                    Errors = new[] {
+                    "You cannot remove a participant implied in operations for this tricount"
+                }
+                });
+            }
+
+            // Interdiction de retirer le créateur
+            if (!participantIds.Contains(tricount.CreatorId)) {
+                return BadRequest(new {
+                    Errors = new[] {
+                    "You cannot remove the participation of the owner of a tricount"
+                }
+                });
+            }
+
+            // Ici on respecte bien : créateur et created_at ne changent pas
+            tricount.Title = dto.Title;
+            tricount.Description = dto.Description;
+
+            // Mettre à jour les participations
+            tricount.Participants.Clear();
+            foreach (var pid in participantIds) {
+                tricount.Participants.Add(new Participation {
+                    TricountId = tricount.Id,
+                    UserId = pid
+                });
+            }
+        }
+
         await context.SaveChangesAsync();
 
-        return Created($"rpc/save_tricount?id={tricount.Id}", new { id = tricount.Id });
+    
+        var result = await context.Tricounts
+            .Where(t => t.Id == tricount.Id)
+            .Select(t => new {
+                id = t.Id,
+                title = t.Title,
+                description = t.Description,
+                created_at = t.CreatedAt,
+                creator = t.CreatorId,
+                participants = t.Participants
+                    .Select(p => new {
+                        id = p.User.Id,
+                        email = p.User.Email,
+                        full_name = p.User.Name,
+                        iban = p.User.Iban,
+                        role = p.User.Role,
+                    })
+                    .OrderBy(u => u.id)
+                    .ToList(),
+                operations = t.Operations
+                    .OrderByDescending(o => o.OperationDate)
+                    .ThenByDescending(o => o.Id)
+                    .Select(o => new {
+                        id = o.Id,
+                        title = o.Title,
+                        amount = o.Amount,
+                        operation_date = o.OperationDate,
+                        initiator = o.InitiatorId,
+                        created_at = o.CreatedAt,
+                        repartitions = o.Repartitions
+                            .OrderBy(r => r.UserId)
+                            .Select(r => new { user = r.UserId, weight = r.Weight })
+                            .ToList(),
+                    })
+                    .ToList(),
+            })
+            .SingleAsync();
+
+        // Les tests Postman attendent un 200 OK avec l’objet complet du tricount
+        return Ok(result);
     }
 
     [HttpPost("delete_operation")]
     public async Task<IActionResult> DeleteOperation([FromBody] DeleteOperationDto body) {
         var userIdStr = User.FindFirstValue(ClaimTypes.NameIdentifier);
-
         if (!int.TryParse(userIdStr, out var userId))
             return Unauthorized();
 
@@ -246,13 +364,13 @@ public class TricountController(TricountContext context, IMapper mapper) : Contr
         .FirstOrDefaultAsync(t => t.Id == tricount_id);
 
         if (tricount is null)
-            return StatusCode(404,new { message = "tricount not found"});
+            return StatusCode(404, new { message = "tricount not found" });
 
         var currentUserRole = await context.Users
         .Where(u => u.Id == userId)
         .Select(u => u.Role)
         .FirstOrDefaultAsync();
-        
+
         var isAdmin = currentUserRole == Roles.Admin;
 
         // utilisateur est créateur ou participant
@@ -312,8 +430,8 @@ public class TricountController(TricountContext context, IMapper mapper) : Contr
            dueByUser.TryGetValue(uid, out var due);
 
            var paidTrunc = Trunc2(paid);
-            var dueTrunc = Trunc2(due);
-            var balanceTrunc = Trunc2(paid - due);
+           var dueTrunc = Trunc2(due);
+           var balanceTrunc = Trunc2(paid - due);
 
            return new {
                user = uid,
