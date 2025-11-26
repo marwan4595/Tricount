@@ -142,6 +142,13 @@ public class TricountController(TricountContext context, IMapper mapper) : Contr
         if (!int.TryParse(userIdStr, out var userId))
             return Unauthorized();
 
+        var currentUserRole = await context.Users
+              .Where(u => u.Id == userId)
+              .Select(u => u.Role)
+              .FirstOrDefaultAsync();
+
+        var isAdmin = currentUserRole == Roles.Admin;
+
         // Validation via FluentValidation
         var validator = new SaveTricountDtoValidator(context, userId);
         var validationResult = await validator.ValidateAsync(dto);
@@ -161,8 +168,8 @@ public class TricountController(TricountContext context, IMapper mapper) : Contr
             .Distinct()
             .ToList();
 
-        // On ajoute toujours le créateur (même s’il n’était pas dans la liste)
-        if (!participantIds.Contains(userId))
+        // ajoute toujours le créateur mais pas l'admin
+        if (!isAdmin && !participantIds.Contains(userId))
             participantIds.Add(userId);
 
         // Vérifier que tous les participants existent
@@ -199,14 +206,6 @@ public class TricountController(TricountContext context, IMapper mapper) : Contr
 
             if (tricount is null)
                 return BadRequest(new { Errors = new[] { "access denied" } });
-
-            // Récupérer rôle (admin ou non)
-            var currentUserRole = await context.Users
-                .Where(u => u.Id == userId)
-                .Select(u => u.Role)
-                .FirstOrDefaultAsync();
-
-            var isAdmin = currentUserRole == Roles.Admin;
 
             // Propriétaire ou participant ?
             var isParticipant = tricount.CreatorId == userId
@@ -255,7 +254,7 @@ public class TricountController(TricountContext context, IMapper mapper) : Contr
 
         await context.SaveChangesAsync();
 
-        // Réponse dans le même format que get_my_tricounts et que l’ancien SQL
+    
         var result = await context.Tricounts
             .Where(t => t.Id == tricount.Id)
             .Select(t => new {
@@ -289,7 +288,7 @@ public class TricountController(TricountContext context, IMapper mapper) : Contr
                             .Select(r => new { user = r.UserId, weight = r.Weight })
                             .ToList(),
                     })
-                    .ToList(),
+                    .ToList(),d
             })
             .SingleAsync();
 
@@ -300,7 +299,6 @@ public class TricountController(TricountContext context, IMapper mapper) : Contr
     [HttpPost("delete_operation")]
     public async Task<IActionResult> DeleteOperation([FromBody] DeleteOperationDto body) {
         var userIdStr = User.FindFirstValue(ClaimTypes.NameIdentifier);
-
         if (!int.TryParse(userIdStr, out var userId))
             return Unauthorized();
 
