@@ -165,6 +165,8 @@ public class TricountController(TricountContext context, IMapper mapper) : Contr
                 });
             }
             context.Operations.Add(op);
+
+
             await context.SaveChangesAsync();
 
             var result = await context.Operations
@@ -182,9 +184,47 @@ public class TricountController(TricountContext context, IMapper mapper) : Contr
                                 .Select(r => new { user = r.UserId, weight = r.Weight })
                                 .ToList()
                             }).SingleAsync();
+            return Ok(result);
 
+        } else {
+            var existingOp = await context.Operations
+                            .Include(o => o.Repartitions)
+                            .FirstOrDefaultAsync(o => o.Id == dto.Id);
+
+            if (existingOp != null) {
+                return BadRequest(new { Errors = new[] { "operation not found" } });
+            }
+            existingOp.Title = dto.Title.Trim();
+            existingOp.Amount = dto.Amount;
+            existingOp.OperationDate = dto.OperationDate;
+            existingOp.InitiatorId = dto.Initiator;
+
+            existingOp.Repartitions.Clear();
+            foreach (var r in dto.Repartitions) {
+                existingOp.Repartitions.Add(new Repartition {
+                    UserId = r.User,
+                    Weight = r.Weight,
+                });
+            }
+            await context.SaveChangesAsync();
+
+            var updated = await context.Operations
+                            .Include(o => o.Repartitions)
+                            .Where(o => o.Id == existingOp.Id)
+                            .Select(o => new {
+                                id = o.Id,
+                                title = o.Title,
+                                amount = o.Amount,
+                                operation_date = o.OperationDate,
+                                initiator = o.InitiatorId,
+                                created_at = o.CreatedAt,
+                                repartitions = o.Repartitions
+                                .OrderBy(r => r.UserId)
+                                .Select(r => new { user = r.UserId, weight = r.Weight })
+                                .ToList()
+                            }).SingleAsync();
+            return Ok(updated);
          }
-        return BadRequest(new { Errors = new[] { "update a venir" } });
     }
 
     [HttpPost("save_tricount")]
