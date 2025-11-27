@@ -133,6 +133,8 @@ public class TricountController(TricountContext context, IMapper mapper) : Contr
 
         return NoContent();
     }
+
+    //testrunner 4/19
     [HttpPost("save_operation")]
     public async Task<IActionResult> SaveOperation([FromBody] SaveOperationDto dto) {
         var userIdStr = User.FindFirstValue(ClaimTypes.NameIdentifier);
