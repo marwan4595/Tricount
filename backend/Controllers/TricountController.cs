@@ -133,6 +133,21 @@ public class TricountController(TricountContext context, IMapper mapper) : Contr
 
         return NoContent();
     }
+    [HttpPost("save_operation")]
+    public async Task<IActionResult> SaveOperation([FromBody] SaveOperationDto dto) {
+        var userIdStr = User.FindFirstValue(ClaimTypes.NameIdentifier);
+        if (!int.TryParse(userIdStr, out var userId))
+            return Unauthorized();
+
+        var validator = new SaveOperationDtoValidator(context, userId);
+        var validationResult = await validator.ValidateAsync(dto);
+
+        if (!validationResult.IsValid)
+            return BadRequest(new { Errors = validationResult.Errors.Select(e => e.ErrorMessage) });
+
+        // La logique CREATE/UPDATE sera ajoutée dans le commit suivant
+        return Ok(new { message = "validation passed (logic pending)" });
+    }
 
     [HttpPost("save_tricount")]
     public async Task<IActionResult> SaveTricount([FromBody] SaveTricountDto dto) {
@@ -253,7 +268,7 @@ public class TricountController(TricountContext context, IMapper mapper) : Contr
 
         await context.SaveChangesAsync();
 
-    
+
         var result = await context.Tricounts
             .Where(t => t.Id == tricount.Id)
             .Select(t => new {
