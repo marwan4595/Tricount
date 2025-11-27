@@ -1,7 +1,7 @@
 using FluentValidation;
 using Microsoft.EntityFrameworkCore;
 using TricountApp.Models;
-using TricountApp.Models.Dtos;
+using TricountApp.Models.DTO;
 using TricountApp.Models.Entities;
 
 namespace TricountApp.Models.Validators;
