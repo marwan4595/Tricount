@@ -1,10 +1,8 @@
 ﻿using System.Security.Claims;
 using AutoMapper;
 using Microsoft.AspNetCore.Authorization;
-using Microsoft.AspNetCore.Components.Web;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Configuration.UserSecrets;
 using TricountApp.Models;
 using TricountApp.Models.DTO;
 using TricountApp.Models.Entities;
@@ -111,11 +109,13 @@ public class TricountController(TricountContext context, IMapper mapper) : Contr
 
 
     [HttpPost("delete_tricount")]
-    public async Task<IActionResult> DeleteTricount([FromQuery] int id) {
+    public async Task<IActionResult> DeleteTricount([FromBody] DeleteTricountDto body)
+{
         var user = User.FindFirstValue(ClaimTypes.NameIdentifier); // cherche le user dans le token
         if (!int.TryParse(user, out var userId)) {
             return Unauthorized();
         }
+        var id = body.TricountId;
 
         var tricount = await context.Tricounts.FindAsync(id);
         if (tricount is null) {
@@ -123,8 +123,7 @@ public class TricountController(TricountContext context, IMapper mapper) : Contr
         }
 
         var isAdmin = User.IsInRole("admin");
-        if (!isAdmin) {
-            if (tricount.CreatorId != userId)
+        if (!isAdmin && tricount.CreatorId != userId){
                 return Forbid("access denied");
         }
 
