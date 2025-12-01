@@ -11,10 +11,14 @@ public class SaveOperationDtoValidator : AbstractValidator<SaveOperationDto>
         RuleFor(x => x.Title)
             .NotEmpty().WithMessage("Title is required.");
 
-        // amount
+        // amount >0
         RuleFor(x => x.Amount)
-            .GreaterThan(0).WithMessage("Amount must be greater than 0.");
-
+            .Must(a => {
+                // que 2 chiffre aprs la virgule
+                var truncated = Math.Truncate(a * 100m) / 100m;
+                return truncated > 0m;
+            })
+            .WithMessage("Amount must be greater than 0.");
         // initiator
         RuleFor(x => x.Initiator)
             .GreaterThan(0).WithMessage("Initiator is required.");
@@ -30,6 +34,37 @@ public class SaveOperationDtoValidator : AbstractValidator<SaveOperationDto>
             rep.RuleFor(r => r.Weight)
                 .GreaterThan(0).WithMessage("Weight must be greater than 0");
         });
+        // repartition not null ou vide
+        RuleFor(x => x.Repartitions)
+            .NotNull().WithMessage("Repartitions list must not be empty.")
+            .Must(r => r.Count > 0)
+            .WithMessage("Repartitions list must not be empty.");
+        // les users des répartitions doivent exister ET être participants du tricount
+        RuleFor(x => x.Repartitions)
+            .MustAsync(async (dto, reps, ct) => {
+                var userIds = reps.Select(r => r.User).Distinct().ToList();
+                if (userIds.Count == 0)
+                    return false;
+
+                // vérifie qu'ils existent dans Users
+                var existingUserIds = await context.Users
+                    .Where(u => userIds.Contains(u.Id))
+                    .Select(u => u.Id)
+                    .ToListAsync(ct);
+
+                if (existingUserIds.Count != userIds.Count)
+                    return false;
+
+                // vérifie qu'ils participent au tricount
+                var participantIds = await context.Participations
+                    .Where(p => p.TricountId == dto.TricountId && userIds.Contains(p.UserId))
+                    .Select(p => p.UserId)
+                    .Distinct()
+                    .ToListAsync(ct);
+
+                return participantIds.Count == userIds.Count;
+            })
+            .WithMessage("All repartition users must be valid participants of the tricount.");
 
         RuleFor(x => x.TricountId)
             .MustAsync(async (dto, tricountId, ct) =>
@@ -64,43 +99,13 @@ public class SaveOperationDtoValidator : AbstractValidator<SaveOperationDto>
             })
         .WithMessage("initiator must be a participant of the tricount");
 
+        // plage raisonnable
         RuleFor(x => x.OperationDate)
-            .MustAsync(async (dto, opDate, ct) => {
-                var createdAt = await context.Tricounts
-                    .Where(t => t.Id == dto.TricountId)
-                    .Select(t => t.CreatedAt)
-                    .FirstOrDefaultAsync(ct);
+            .GreaterThan(new DateOnly(2000, 1, 1))
+                .WithMessage("operation date is too old.")
+            .LessThan(new DateOnly(2100, 1, 1))
+                .WithMessage("operation date is too far in the future.");
 
-                if (createdAt == default) return false;
-
-                var createdDate = DateOnly.FromDateTime(createdAt.Date);
-                var today = DateOnly.FromDateTime(DateTime.UtcNow.Date);
-
-                return opDate >= createdDate && opDate <= today;
-            })
-        .WithMessage("operation_date must be between tricount creation date and today.");
-
-        RuleFor(x => x.Repartitions)
-            .MustAsync(async (dto, reps, ct) => {
-                var userIds = reps.Select(r => r.User).Distinct().ToList();
-                if (userIds.Count == 0) return false;
-
-                var existingUserIds = await context.Users
-                    .Where(u => userIds.Contains(u.Id))
-                    .Select(u => u.Id)
-                    .ToListAsync(ct);
-                if (existingUserIds.Count != userIds.Count)
-                    return false;
-
-                var participantIds = await context.Participations
-                    .Where(p => p.TricountId == dto.TricountId && userIds.Contains(p.UserId))
-                    .Select(p => p.UserId)
-                    .Distinct()
-                    .ToListAsync(ct);
-
-                return participantIds.Count == userIds.Count;
-            })
-            .WithMessage("one or more repartition users are invalid");
 
     }
 }

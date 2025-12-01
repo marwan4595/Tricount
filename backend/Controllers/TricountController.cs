@@ -180,7 +180,6 @@ public class TricountController(TricountContext context, IMapper mapper) : Contr
                                 initiator = o.InitiatorId,
                                 created_at = o.CreatedAt,
                                 repartitions = o.Repartitions
-                                .OrderBy(r => r.UserId)
                                 .Select(r => new { user = r.UserId, weight = r.Weight })
                                 .ToList()
                             }).SingleAsync();
@@ -191,7 +190,7 @@ public class TricountController(TricountContext context, IMapper mapper) : Contr
                             .Include(o => o.Repartitions)
                             .FirstOrDefaultAsync(o => o.Id == dto.Id);
 
-            if (existingOp != null) {
+            if (existingOp == null) {
                 return BadRequest(new { Errors = new[] { "operation not found" } });
             }
             existingOp.Title = dto.Title.Trim();
@@ -219,7 +218,6 @@ public class TricountController(TricountContext context, IMapper mapper) : Contr
                                 initiator = o.InitiatorId,
                                 created_at = o.CreatedAt,
                                 repartitions = o.Repartitions
-                                .OrderBy(r => r.UserId)
                                 .Select(r => new { user = r.UserId, weight = r.Weight })
                                 .ToList()
                             }).SingleAsync();
