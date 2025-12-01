@@ -34,11 +34,13 @@ public class SaveOperationDtoValidator : AbstractValidator<SaveOperationDto>
             rep.RuleFor(r => r.Weight)
                 .GreaterThan(0).WithMessage("Weight must be greater than 0");
         });
+
         // repartition not null ou vide
         RuleFor(x => x.Repartitions)
             .NotNull().WithMessage("Repartitions list must not be empty.")
             .Must(r => r.Count > 0)
             .WithMessage("Repartitions list must not be empty.");
+
         // les users des répartitions doivent exister ET être participants du tricount
         RuleFor(x => x.Repartitions)
             .MustAsync(async (dto, reps, ct) => {
@@ -65,6 +67,11 @@ public class SaveOperationDtoValidator : AbstractValidator<SaveOperationDto>
                 return participantIds.Count == userIds.Count;
             })
             .WithMessage("All repartition users must be valid participants of the tricount.");
+
+        // doublon dans repartitions
+        RuleFor(x => x.Repartitions)
+            .Must(r => r.Select(rr => rr.User).Distinct().Count() == r.Count)
+            .WithMessage("Repartitions must not contain duplicate users.");
 
         RuleFor(x => x.TricountId)
             .MustAsync(async (dto, tricountId, ct) =>
