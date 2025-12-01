@@ -109,8 +109,7 @@ public class TricountController(TricountContext context, IMapper mapper) : Contr
 
 
     [HttpPost("delete_tricount")]
-    public async Task<IActionResult> DeleteTricount([FromBody] DeleteTricountDto body)
-{
+    public async Task<IActionResult> DeleteTricount([FromBody] DeleteTricountDto body) {
         var user = User.FindFirstValue(ClaimTypes.NameIdentifier); // cherche le user dans le token
         if (!int.TryParse(user, out var userId)) {
             return Unauthorized();
@@ -123,8 +122,13 @@ public class TricountController(TricountContext context, IMapper mapper) : Contr
         }
 
         var isAdmin = User.IsInRole("admin");
-        if (!isAdmin && tricount.CreatorId != userId){
-                return Forbid("access denied");
+        if (!isAdmin && tricount.CreatorId != userId) {
+            return BadRequest(new {
+                code = "P0001",
+                details = (string?)null,
+                hint = (string?)null,
+                message = "access denied"
+            });
         }
 
         context.Tricounts.Remove(tricount);
@@ -221,7 +225,7 @@ public class TricountController(TricountContext context, IMapper mapper) : Contr
                                 .ToList()
                             }).SingleAsync();
             return Ok(updated);
-         }
+        }
     }
 
     [HttpPost("save_tricount")]
