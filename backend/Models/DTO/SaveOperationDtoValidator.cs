@@ -99,6 +99,12 @@ public class SaveOperationDtoValidator : AbstractValidator<SaveOperationDto>
             })
         .WithMessage("initiator must be a participant of the tricount");
 
+        // plage raisonnable
+        RuleFor(x => x.OperationDate)
+            .GreaterThan(new DateOnly(2000, 1, 1))
+                .WithMessage("operation date is too old.")
+            .LessThan(new DateOnly(2100, 1, 1))
+                .WithMessage("operation date is too far in the future.");
 
 
     }
