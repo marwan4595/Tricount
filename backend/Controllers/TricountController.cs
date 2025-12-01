@@ -147,8 +147,44 @@ public class TricountController(TricountContext context, IMapper mapper) : Contr
         if (!validationResult.IsValid)
             return BadRequest(new { Errors = validationResult.Errors.Select(e => e.ErrorMessage) });
 
-        // La logique CREATE/UPDATE sera ajoutée dans le commit suivant
-        return Ok(new { message = "validation passed (logic pending)" });
+        if (dto.Id == 0) {
+            var op = new Operation {
+                Title = dto.Title.Trim(),
+                Amount = dto.Amount,
+                OperationDate = dto.OperationDate,
+                CreatedAt = DateTime.UtcNow,
+                TricountId = dto.TricountId,
+                InitiatorId = dto.Initiator,
+            };
+
+
+            foreach (var r in dto.Repartitions) {
+                op.Repartitions.Add(new Repartition {
+                    UserId = r.User,
+                    Weight = r.Weight
+                });
+            }
+            context.Operations.Add(op);
+            await context.SaveChangesAsync();
+
+            var result = await context.Operations
+                            .Include(o => o.Repartitions)
+                            .Where(o => o.Id == op.Id)
+                            .Select(o => new {
+                                id = o.Id,
+                                title = o.Title,
+                                amount = o.Amount,
+                                operation_date = o.OperationDate,
+                                initiator = o.InitiatorId,
+                                created_at = o.CreatedAt,
+                                repartitions = o.Repartitions
+                                .OrderBy(r => r.UserId)
+                                .Select(r => new { user = r.UserId, weight = r.Weight })
+                                .ToList()
+                            }).SingleAsync();
+
+         }
+        return BadRequest(new { Errors = new[] { "update a venir" } });
     }
 
     [HttpPost("save_tricount")]
