@@ -1,13 +1,12 @@
 import { Component } from '@angular/core';
-import { RouterOutlet } from '@angular/router';
-import { NavMenuComponent } from '../nav-menu/nav-menu.component';
+import { CommonModule } from '@angular/common';
+import { LoginComponent } from '../login/login.component';
 
 @Component({
-    selector: 'app-root',
-    templateUrl: './app.component.html',
-    standalone: true,
-    imports: [NavMenuComponent, RouterOutlet]
+  selector: 'app-root',
+  standalone: true,
+  imports: [CommonModule, LoginComponent],
+  templateUrl: './app.component.html',
+  styleUrl: './app.component.css'
 })
-export class AppComponent {
-    title = 'app';
-}
+export class AppComponent {}

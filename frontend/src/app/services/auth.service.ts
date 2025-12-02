@@ -1,0 +1,33 @@
+import { HttpClient } from '@angular/common/http';
+import { Injectable } from '@angular/core';
+import { Observable, tap } from 'rxjs';
+
+interface LoginRequest {
+  email: string;
+  password: string;
+}
+
+interface LoginResponse {
+  token: string;
+}
+
+@Injectable({
+  providedIn: 'root'
+})
+export class AuthService {
+  private readonly apiUrl = 'http://localhost:3000';
+  private readonly tokenKey = 'tricount_token';
+
+  constructor(private http: HttpClient){ }
+
+  login(email: string, password: string): Observable<LoginResponse> {
+    const body: LoginRequest = {email, password};
+
+    return this.http.post<LoginResponse>(`${this.apiUrl}/rpc/login`, body)
+    .pipe(
+      tap(res => {
+        localStorage.setItem(this.tokenKey, res.token);
+      })
+    );
+  }
+}
