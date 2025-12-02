@@ -1,13 +1,10 @@
 ﻿using System.Security.Claims;
 using AutoMapper;
 using Microsoft.AspNetCore.Authorization;
-using Microsoft.AspNetCore.Components.Web;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Configuration.UserSecrets;
 using TricountApp.Models;
 using TricountApp.Models.DTO;
-using TricountApp.Models.Dtos;
 using TricountApp.Models.Entities;
 using TricountApp.Models.Validators;
 
@@ -128,11 +125,12 @@ public class TricountController(TricountContext context, IMapper mapper) : Contr
 
 
     [HttpPost("delete_tricount")]
-    public async Task<IActionResult> DeleteTricount([FromQuery] int id) {
+    public async Task<IActionResult> DeleteTricount([FromBody] DeleteTricountDto body) {
         var user = User.FindFirstValue(ClaimTypes.NameIdentifier); // cherche le user dans le token
         if (!int.TryParse(user, out var userId)) {
             return Unauthorized();
         }
+        var id = body.TricountId;
 
         var tricount = await context.Tricounts.FindAsync(id);
         if (tricount is null) {
@@ -140,15 +138,110 @@ public class TricountController(TricountContext context, IMapper mapper) : Contr
         }
 
         var isAdmin = User.IsInRole("admin");
-        if (!isAdmin) {
-            if (tricount.CreatorId != userId)
-                return Forbid("access denied");
+        if (!isAdmin && tricount.CreatorId != userId) {
+            return BadRequest(new {
+                code = "P0001",
+                details = (string?)null,
+                hint = (string?)null,
+                message = "access denied"
+            });
         }
 
         context.Tricounts.Remove(tricount);
         await context.SaveChangesAsync();
 
         return NoContent();
+    }
+
+    //testrunner 15/19
+    [HttpPost("save_operation")]
+    public async Task<IActionResult> SaveOperation([FromBody] SaveOperationDto dto) {
+        var userIdStr = User.FindFirstValue(ClaimTypes.NameIdentifier);
+        if (!int.TryParse(userIdStr, out var userId))
+            return Unauthorized();
+
+        var validator = new SaveOperationDtoValidator(context, userId);
+        var validationResult = await validator.ValidateAsync(dto);
+
+        if (!validationResult.IsValid)
+            return BadRequest(new { Errors = validationResult.Errors.Select(e => e.ErrorMessage) });
+
+        if (dto.Id == 0) {
+            var op = new Operation {
+                Title = dto.Title.Trim(),
+                Amount = dto.Amount,
+                OperationDate = dto.OperationDate,
+                CreatedAt = DateTime.UtcNow,
+                TricountId = dto.TricountId,
+                InitiatorId = dto.Initiator,
+            };
+
+
+            foreach (var r in dto.Repartitions) {
+                op.Repartitions.Add(new Repartition {
+                    UserId = r.User,
+                    Weight = r.Weight
+                });
+            }
+            context.Operations.Add(op);
+
+
+            await context.SaveChangesAsync();
+
+            var result = await context.Operations
+                            .Include(o => o.Repartitions)
+                            .Where(o => o.Id == op.Id)
+                            .Select(o => new {
+                                id = o.Id,
+                                title = o.Title,
+                                amount = o.Amount,
+                                operation_date = o.OperationDate,
+                                initiator = o.InitiatorId,
+                                created_at = o.CreatedAt,
+                                repartitions = o.Repartitions
+                                .Select(r => new { user = r.UserId, weight = r.Weight })
+                                .ToList()
+                            }).SingleAsync();
+            return Ok(result);
+
+        } else {
+            var existingOp = await context.Operations
+                            .Include(o => o.Repartitions)
+                            .FirstOrDefaultAsync(o => o.Id == dto.Id);
+
+            if (existingOp == null) {
+                return BadRequest(new { Errors = new[] { "operation not found" } });
+            }
+            existingOp.Title = dto.Title.Trim();
+            existingOp.Amount = dto.Amount;
+            existingOp.OperationDate = dto.OperationDate;
+            existingOp.InitiatorId = dto.Initiator;
+
+            existingOp.Repartitions.Clear();
+            foreach (var r in dto.Repartitions) {
+                existingOp.Repartitions.Add(new Repartition {
+                    UserId = r.User,
+                    Weight = r.Weight,
+                });
+            }
+            await context.SaveChangesAsync();
+
+            var updated = await context.Operations
+                            .Include(o => o.Repartitions)
+                            .Where(o => o.Id == existingOp.Id)
+                            .Select(o => new {
+                                id = o.Id,
+                                title = o.Title,
+                                amount = o.Amount,
+                                operation_date = o.OperationDate,
+                                initiator = o.InitiatorId,
+                                created_at = o.CreatedAt,
+                                repartitions = o.Repartitions
+                                .Select(r => new { user = r.UserId, weight = r.Weight })
+                                .ToList()
+                            }).SingleAsync();
+            return Ok(updated);
+        }
     }
 
     [HttpPost("save_tricount")]
@@ -176,7 +269,6 @@ public class TricountController(TricountContext context, IMapper mapper) : Contr
             });
         }
 
-        // On a un titre valide ici → on peut le normaliser sans risque
         dto.Title = dto.Title.Trim();
 
         // Participants : liste d’ids envoyée par le client
@@ -270,7 +362,7 @@ public class TricountController(TricountContext context, IMapper mapper) : Contr
 
         await context.SaveChangesAsync();
 
-    
+
         var result = await context.Tricounts
             .Where(t => t.Id == tricount.Id)
             .Select(t => new {

@@ -1,4 +1,4 @@
-namespace TricountApp.Models.Dtos;
+namespace TricountApp.Models.DTO;
 
 public class SaveTricountDto {
     public int Id { get; set; }                    // 0 = création, >0 = update

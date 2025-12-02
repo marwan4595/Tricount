@@ -71,7 +71,7 @@ public class TricountContext(DbContextOptions<TricountContext> options) : DbCont
             .HasOne(o => o.Tricount)
             .WithMany(t => t.Operations)
             .HasForeignKey(o => o.TricountId)
-            .OnDelete(DeleteBehavior.Restrict); // evite de supprimer le tricount alors qu'elle possede des operations
+            .OnDelete(DeleteBehavior.Cascade); // evite de supprimer le tricount alors qu'elle possede des operations
 
         // configuration des contraintes et options de colonnes :
 
