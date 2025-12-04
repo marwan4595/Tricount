@@ -44,5 +44,19 @@ export class LoginComponent {
       }
     });
   }
+
+  //function de connection rapide pour la view login
+  quickLogin(email: string, password: string){
+    this.email = email;
+    this.password = password;
+    this.onSubmit();
+  }
+
+  resetDb(){
+    this.authService.resetDatabase().subscribe({
+      next: () => alert("Database reset!"),
+      error: () => alert("Reset failed!")
+    });
+  }
   
 }

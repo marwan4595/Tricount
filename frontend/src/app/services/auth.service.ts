@@ -30,4 +30,7 @@ export class AuthService {
       })
     );
   }
+  resetDatabase() {
+    return this.http.post(`${this.apiUrl}/rpc/reset_database`, {});
+  }
 }
