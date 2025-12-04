@@ -2,20 +2,32 @@ import { Component, OnInit } from '@angular/core';
 import { CommonModule, NgFor, NgIf } from '@angular/common';
 import { TricountsService } from 'src/app/services/tricounts.service';
 import { TricountDto } from 'src/app/models/tricounts.models';
+import { Router } from '@angular/router';
+import { AuthService } from '../services/auth.service';
 
 @Component({
   selector: 'app-list-tricounts',
   standalone: true,
   imports: [CommonModule, NgFor, NgIf],
   templateUrl: './list-tricounts.component.html',
-  styleUrl: './list-tricounts.component.css'
+  styleUrls: ['./list-tricounts.component.css']
 })
 
 export class ListTricountsComponent implements OnInit {
   tricounts: TricountDto[] = [];
   isLoading = true;
 
-  constructor(private tricountsService: TricountsService) {}
+  isMenuOpen = false;
+  isDarkMode = false;
+
+  userName = "Boris"; // pour l'instant -> mettre l'utilisateur connecter
+  userEmail = "boverhaegen@epfc.eu"; // pareil
+
+  constructor(
+    private tricountsService: TricountsService,
+    private router: Router,
+    private authService: AuthService
+  ) { }
 
   ngOnInit(): void {
     this.tricountsService.tricounts$.subscribe(list => { // Tous les composants abonnés à tricounts$ reçoivent automatiquement la nouvelle liste
@@ -38,8 +50,37 @@ export class ListTricountsComponent implements OnInit {
   }
 
   getCreatorName(t: TricountDto): string {
-  const creator = t.participants.find(p => p.id === t.creator);
-  return creator ? creator.full_name : 'Unknown';
-}
+    const creator = t.participants.find(p => p.id === t.creator);
+    return creator ? creator.full_name : 'Unknown';
+  }
+
+  toggleMenu(): void {
+    this.isMenuOpen = !this.isMenuOpen;
+  }
+
+  closeMenu(): void {
+    this.isMenuOpen = false;
+  }
+
+  toggleDarkMode(): void {
+    this.isDarkMode = !this.isDarkMode;
+  }
+  
+  onLogout(): void {
+    localStorage.removeItem('tricount_token');
+    this.closeMenu();
+    this.router.navigate(['/login']);
+  }
+
+  onResetDb(): void {
+    this.authService.resetDatabase().subscribe({
+      next: () => {
+        // recharge les tricounts apres reset
+        this.tricountsService.refreshFromBackend();
+        this.closeMenu();
+      },
+      error: err => console.error('Reset failed', err)
+    });
+  }
 
 }

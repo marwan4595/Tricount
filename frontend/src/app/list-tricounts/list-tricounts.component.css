@@ -1,0 +1,201 @@
+.tricount-page {
+    min-height: 100vh;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    background: #f3f6fb;
+    font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+}
+
+/* cadre téléphone */
+.phone-frame {
+    position: relative;
+    width: 360px;
+    height: 640px;
+    max-width: 100%;
+    max-height: 100vh;
+    background: #f5f7fb;
+    border-radius: 8px;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+}
+
+/* MENU LATERAL */
+
+.side-menu {
+    position: absolute;
+    top: 0;
+    left: 0;
+    bottom: 0;
+    width: 75%;
+    max-width: 260px;
+    background: #f5f7fb;
+    box-shadow: 2px 0 8px rgba(0, 0, 0, 0.25);
+    transform: translateX(-100%);
+    transition: transform 0.2s ease-out;
+    z-index: 10;
+    display: flex;
+    flex-direction: column;
+}
+
+.side-menu.open {
+    transform: translateX(0);
+}
+
+.menu-header {
+    padding: 16px;
+    background: #0d6efd;
+    color: #fff;
+    border-bottom-left-radius: 20px;
+}
+
+.user-name {
+    font-weight: 600;
+    margin-bottom: 4px;
+}
+
+.user-email {
+    font-size: 13px;
+    opacity: 0.9;
+}
+
+.menu-section {
+    padding: 8px 0;
+    border-top: 1px solid #e0e0e0;
+}
+
+.menu-item {
+    width: 100%;
+    padding: 10px 16px;
+    background: transparent;
+    border: none;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 14px;
+    cursor: pointer;
+}
+
+.menu-item:hover {
+    background: rgba(0, 0, 0, 0.03);
+}
+
+.menu-item .icon {
+    width: 20px;
+    text-align: center;
+}
+
+/* overlay sombre */
+.backdrop {
+    position: absolute;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.25);
+    z-index: 5;
+}
+
+/* petit hook pour dark mode (à améliorer plus tard) */
+.tricount-page.dark .phone-frame {
+    background: #1f2933;
+}
+
+.tricount-page.dark .content {
+    color: #f8fafc;
+}
+
+/* header bleu */
+.header {
+    display: flex;
+    align-items: center;
+    padding: 10px 8px;
+    background: #0d6efd;
+    color: #fff;
+}
+
+.title {
+    flex: 1;
+    text-align: center;
+    font-weight: 600;
+}
+
+.header-actions {
+    display: flex;
+    gap: 4px;
+}
+
+.icon-btn {
+    border: none;
+    background: transparent;
+    color: #fff;
+    font-size: 18px;
+    width: 32px;
+    height: 32px;
+    border-radius: 999px;
+    cursor: pointer;
+}
+
+.icon-btn:hover {
+    background: rgba(255, 255, 255, 0.15);
+}
+
+/* contenu */
+.content {
+    flex: 1;
+    padding: 12px 8px;
+}
+
+.loading,
+.empty {
+    text-align: center;
+    margin-top: 20px;
+    color: #555;
+}
+
+/* liste des tricounts */
+.tricount-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.tricount-card {
+    display: flex;
+    justify-content: space-between;
+    padding: 10px 12px;
+    border-radius: 10px;
+    background: #ffffff;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+    cursor: pointer;
+}
+
+.tricount-card+.tricount-card {
+    margin-top: 4px;
+}
+
+.left {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+}
+
+.tc-title {
+    font-weight: 600;
+}
+
+.tc-desc {
+    font-size: 12px;
+    color: #777;
+    font-style: italic;
+}
+
+.tc-author {
+    font-size: 12px;
+    color: #555;
+}
+
+.right {
+    align-self: flex-start;
+    font-size: 12px;
+    color: #555;
+}
