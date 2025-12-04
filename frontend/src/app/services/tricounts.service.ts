@@ -2,13 +2,15 @@ import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { BehaviorSubject, Observable, tap } from 'rxjs';
 import { TricountDto } from '../models/tricounts.models';
+import { environment } from '../../environments/environment';
+
 
 @Injectable({
     providedIn: 'root'
 })
 export class TricountsService {
 
-    private readonly apiUrl = 'http://localhost:3000';
+    private readonly apiUrl = environment.apiUrl;
 
     //cache locale
     private _tricounts: TricountDto[] = [];
