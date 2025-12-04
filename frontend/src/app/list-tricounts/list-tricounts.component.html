@@ -1,1 +1,46 @@
-<p>list-tricounts works!</p>
+<div class="tricount-page">
+  <div class="phone-frame">
+    <div class="header">
+      <button class="icon-btn">
+        &#9776;  <!-- menu hamburger visuel pour l’instant -->
+      </button>
+      <span class="title">Your tricounts</span>
+      <div class="header-actions">
+        <button class="icon-btn" (click)="refresh()">
+          &#10227; <!-- refresh -->
+        </button>
+        <button class="icon-btn">
+          &#43;     <!-- + -->
+        </button>
+      </div>
+    </div>
+
+    <div class="content">
+      <div *ngIf="isLoading" class="loading">
+        Loading...
+      </div>
+
+      <div *ngIf="!isLoading && tricounts.length === 0" class="empty">
+        You have no tricounts yet.
+      </div>
+
+      <div class="tricount-list" *ngIf="!isLoading && tricounts.length > 0">
+        <div class="tricount-card" *ngFor="let t of tricounts">
+          <div class="left">
+            <div class="tc-title">{{ t.title }}</div>
+            <div class="tc-desc">
+              {{ t.description || 'No description' }}
+            </div>
+            <div class="tc-author">
+              by {{ getCreatorName(t) }}
+            </div>
+          </div>
+          <div class="right">
+            {{ getFriendsLabel(t) }}
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+

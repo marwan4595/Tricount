@@ -2,10 +2,12 @@
 import { Routes } from '@angular/router';
 import { LoginComponent } from '../components/login/login.component';
 import { SignupComponent } from '../components/signup/signup.component';
+import { ListTricountsComponent } from '../list-tricounts/list-tricounts.component';
 
 export const appRoutes: Routes = [
   { path: 'login', component: LoginComponent },
   { path: 'signup', component: SignupComponent },
+  { path: 'tricounts', component: ListTricountsComponent },
   { path: '', redirectTo: 'login', pathMatch: 'full' },
 ];
 
