@@ -3,7 +3,7 @@ import { CommonModule, NgFor, NgIf } from '@angular/common';
 import { TricountsService } from 'src/app/services/tricounts.service';
 import { TricountDto } from 'src/app/models/tricounts.models';
 import { Router } from '@angular/router';
-import { AuthService } from '../services/auth.service';
+import { AuthService } from '../../services/auth.service';
 
 @Component({
   selector: 'app-list-tricounts',
@@ -67,19 +67,27 @@ export class ListTricountsComponent implements OnInit {
   }
   
   onLogout(): void {
-    localStorage.removeItem('tricount_token');
-    this.closeMenu();
-    this.router.navigate(['/login']);
+    this.authService.logout();
+    this.router.navigate(["/login"]);
   }
 
-  onResetDb(): void {
+
+  resetDb() {
+    const confirmed = confirm("Are you sure you want reset the database?");
+
+    if (!confirmed) return;
+
     this.authService.resetDatabase().subscribe({
       next: () => {
-        // recharge les tricounts apres reset
-        this.tricountsService.refreshFromBackend();
-        this.closeMenu();
+        // logout
+        this.authService.logout();
+        this.router.navigate(["/login"]);
+      
       },
-      error: err => console.error('Reset failed', err)
+      error: (err) => {
+        console.error("Reset DB failed", err);
+        alert("erreur lors du reset database.")
+      }
     });
   }
 
