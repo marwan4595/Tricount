@@ -32,15 +32,14 @@ export class TricountsService {
     }
 
     // rafraichissement manuel avec bouton, non bloquant pour le reste de l'UI
-    refreshFromBackend(): void {
-        this.http.get<TricountDto[]>(`${this.apiUrl}/rpc/get_my_tricounts`)
-            .subscribe({
-                next: list => {
-                    this._tricounts = list;
-                    this.tricountsSubject.next(this._tricounts);
-                },
-                error: err => console.error('Refresh tricounts failed', err)
-            });
+    refreshFromBackend(): Observable<TricountDto[]> {
+        return this.loadMyTricountsBlocking();
+    }
+
+
+    // renvoie un tricount depuis la cache
+    getTricountFromCache(id: number): TricountDto | undefined {
+        return this._tricounts.find(t => t.id === id);
     }
 
 }

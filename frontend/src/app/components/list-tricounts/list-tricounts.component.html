@@ -55,7 +55,7 @@
       </div>
 
       <div class="tricount-list" *ngIf="!isLoading && tricounts.length > 0">
-        <div class="tricount-card" *ngFor="let t of tricounts">
+        <div class="tricount-card" *ngFor="let t of tricounts" (click)="goToTricount(t)">
           <div class="left">
             <div class="tc-title">{{ t.title }}</div>
             <div class="tc-desc">

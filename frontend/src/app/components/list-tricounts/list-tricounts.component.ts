@@ -91,4 +91,8 @@ export class ListTricountsComponent implements OnInit {
     });
   }
 
+  goToTricount(t: TricountDto) {
+    this.router.navigate(['/tricounts', t.id])
+  }
+
 }

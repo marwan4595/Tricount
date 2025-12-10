@@ -1,0 +1,126 @@
+import { Component, OnDestroy, OnInit } from '@angular/core';
+import { Subscription } from 'rxjs';
+import { TricountsService } from 'src/app/services/tricounts.service';
+import { OperationDto, TricountDto } from 'src/app/models/tricounts.models';
+import { ActivatedRoute, Router } from '@angular/router';
+import { AuthService } from '../../services/auth.service';
+
+@Component({
+  selector: 'app-view-tricount',
+  imports: [],
+  templateUrl: './view-tricount.component.html',
+  styleUrl: './view-tricount.component.css'
+})
+export class ViewTricountComponent implements OnInit, OnDestroy {
+
+  tricount: TricountDto | null = null;
+  sortedOperations: OperationDto[] = [];
+  isLoading = true;
+  userId: number | null = null;
+
+  private tricountId!: number;
+  private sub?: Subscription;
+
+  constructor(
+    private route: ActivatedRoute,
+    private router: Router,
+    private tricountsService: TricountsService,
+    private authService: AuthService
+  ) { }
+
+  ngOnInit(): void {
+    this.userId = this.authService.getUserId();
+    this.tricountId = Number(this.route.snapshot.paramMap.get('id'));
+
+    if (!this.tricountId) {
+      this.router.navigate(['/tricounts']);
+      console.error("impossible d'obtenir l'id du tricount selectionné");
+      return;
+    }
+
+    // va ecouter le cache pour voir si ce le tricount a deja ete charger 
+    this.sub = this.tricountsService.tricounts$.subscribe(list => {
+      const tc = list.find(t => t.id === this.tricountId);
+      if (tc) {
+        this.setTricount(tc);
+        this.isLoading = false;
+      }
+    });
+
+    // si aucune donnée n'est chargée alors on va les chercher
+    const cached = this.tricountsService.getTricountFromCache(this.tricountId);
+    if (!cached) {
+      this.tricountsService.refreshFromBackend().subscribe({
+        next: () => { },
+        error: (err: any) => {
+          console.error(err);
+          this.isLoading = false;
+        }
+      });
+    } else {
+      // si on avaiy deja les données
+      this.setTricount(cached);
+      this.isLoading = false;
+    }
+  }
+
+  ngOnDestroy(): void {
+    this.sub?.unsubscribe();
+  }
+
+  private setTricount(tc: TricountDto): void {
+    this.tricount = tc;
+    this.sortedOperations = [...tc.operations].sort((a, b) => {
+      // tri par date d'operation DESC, puis ID DESC
+      if (a.operation_date < b.operation_date) return 1;
+      if (a.operation_date > b.operation_date) return -1;
+      return b.id - a.id;
+    })
+  }
+
+  refresh(): void {
+    this.isLoading = true;
+    this.tricountsService.refreshFromBackend().subscribe({
+      next: () => {
+        // tricounts$ fera le setTricount quand les données arriveront
+        this.isLoading = false;
+      },
+      error: (err: any) => {
+        console.error(err);
+        this.isLoading = false;
+      }
+    });
+  }
+
+  goBack(): void {
+    this.router.navigate(['/tricounts']);
+  }
+
+  get totalExpenses(): number {
+    if (!this.tricount) return 0;
+    return this.tricount.operations.reduce((sum, o) => sum + o.amount, 0);
+  }
+
+  get myTotal(): number {
+    if (!this.tricount || this.userId == null) return 0;
+
+    let total = 0;
+    for (const op of this.tricount.operations) {
+      const totalWeight = op.repartitions.reduce((s, r) => s + r.weight, 0);
+      const myRep = op.repartitions.find(r => r.user === this.userId);
+      if (!myRep || totalWeight === 0) continue;
+
+      const part = op.amount * (myRep.weight / totalWeight);
+      total += part;
+    }
+    return total;
+  }
+
+  getPayerName(op: OperationDto): string {
+    if (!this.tricount) return '';
+    const u = this.tricount.participants.find(p => p.id === op.initiator);
+    return u ? u.full_name : 'Unknown';
+  }
+
+
+}
