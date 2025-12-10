@@ -1,0 +1,165 @@
+.tricount-page {
+  min-height: 100vh;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  background: #f3f6fb;
+  font-family: system-ui, sans-serif;
+}
+
+.phone-frame {
+  position: relative;
+  width: 360px;
+  height: 640px;
+  max-width: 100%;
+  max-height: 100vh;
+  background: #f5f7fb;
+  border-radius: 8px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+/* header bleu */
+.header {
+  display: flex;
+  align-items: center;
+  padding: 10px 8px;
+  background: #0d6efd;
+  color: #fff;
+}
+
+.title {
+  flex: 1;
+  text-align: center;
+  font-weight: 600;
+}
+
+.header-actions {
+  display: flex;
+  gap: 4px;
+}
+
+.icon-btn {
+  border: none;
+  background: transparent;
+  color: #fff;
+  font-size: 16px;
+  width: 28px;
+  height: 28px;
+  border-radius: 999px;
+  cursor: pointer;
+}
+
+.icon-btn:hover {
+  background: rgba(255, 255, 255, 0.15);
+}
+
+/* contenu */
+.content {
+  flex: 1;
+  padding: 8px;
+  display: flex;
+  flex-direction: column;
+}
+
+/* bouton view balance */
+.view-balance-btn {
+  width: 100%;
+  border-radius: 6px;
+  border: none;
+  background: #2ecc71;
+  color: #fff;
+  font-weight: 600;
+  padding: 8px 0;
+  margin-bottom: 8px;
+}
+
+/* opérations */
+.operations-list {
+  margin-top: 4px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.operation-card {
+  display: flex;
+  justify-content: space-between;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: #ffffff;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+}
+
+.op-left {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.op-title {
+  font-weight: 600;
+}
+
+.op-sub {
+  font-size: 12px;
+  color: #777;
+}
+
+.op-right {
+  text-align: right;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.op-amount {
+  font-weight: 600;
+}
+
+.op-date {
+  font-size: 12px;
+  color: #555;
+}
+
+/* footer */
+.footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 6px 8px;
+  background: #f0f3fb;
+  border-top: 1px solid #ddd;
+}
+
+.footer-col {
+  text-align: center;
+  flex: 1;
+}
+
+.footer-label {
+  font-size: 11px;
+  color: #666;
+}
+
+.footer-value {
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.add-btn {
+  width: 40px;
+  height: 40px;
+  border-radius: 999px;
+  border: none;
+  background: #0d6efd;
+  color: #fff;
+  font-size: 24px;
+  line-height: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 3px 6px rgba(0, 0, 0, 0.25);
+}
