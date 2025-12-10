@@ -24,8 +24,7 @@ public class TricountController(TricountContext context, IMapper mapper) : Contr
         return "\"Hello from project prid-2526-a07!\"";
     }
 
-    private bool TryGetCurrentUserId(out int userId)
-    {
+    private bool TryGetCurrentUserId(out int userId) {
         var userIdStr = User.FindFirstValue(ClaimTypes.NameIdentifier);
         return int.TryParse(userIdStr, out userId);
     }
@@ -43,10 +42,10 @@ public class TricountController(TricountContext context, IMapper mapper) : Contr
     [HttpGet("get_my_tricounts")]
     public async Task<IActionResult> GetMyTricounts() {
         //s'assurer qu il y a un user connecter
-        
+
         if (!TryGetCurrentUserId(out var userId))
             return Unauthorized();
-        
+
 
         // recupere le user pour connaitre son role
         var currentUser = await context
@@ -67,8 +66,7 @@ public class TricountController(TricountContext context, IMapper mapper) : Contr
             .ThenInclude(o => o.Repartitions);
 
         // filtre différent selon le role
-        if (!isAdmin)
-        {
+        if (!isAdmin) {
             tricountsQuery = tricountsQuery.Where(t =>
                 t.CreatorId == userId || t.Participants.Any(p => p.UserId == userId)
             );
@@ -77,8 +75,7 @@ public class TricountController(TricountContext context, IMapper mapper) : Contr
 
         // calcule la last operation date pour trier comme avant
         var tricountsOrdered = await tricountsQuery
-            .Select(t => new
-            {
+            .Select(t => new {
                 Tricount = t,
                 LastOp = t.Operations.Max(o => (DateTime?)o.CreatedAt) ?? t.CreatedAt,
             })
@@ -90,16 +87,14 @@ public class TricountController(TricountContext context, IMapper mapper) : Contr
         var dtoList = _mapper.Map<List<TricountDto>>(tricountsOrdered);
 
         // ordre des participants et repartitions
-        foreach (var t in dtoList)
-        {
+        foreach (var t in dtoList) {
             // trie les participants
             t.Participants = t.Participants.OrderBy(p => p.FullName).ToList();
 
             // trie les opérations par CreatedAt décroissant
             t.Operations = t.Operations.OrderByDescending(o => o.CreatedAt).ToList();
 
-            foreach (var op in t.Operations)
-            {
+            foreach (var op in t.Operations) {
                 op.Repartitions = op.Repartitions.OrderBy(r => r.UserId).ToList();
             }
         }
@@ -156,10 +151,10 @@ public class TricountController(TricountContext context, IMapper mapper) : Contr
         return NoContent();
     }
 
-    //testrunner 15/19
+
     [HttpPost("save_operation")]
     public async Task<IActionResult> SaveOperation([FromBody] SaveOperationDto dto) {
-       if (!TryGetCurrentUserId(out var userId))
+        if (!TryGetCurrentUserId(out var userId))
             return Unauthorized();
 
         var validator = new SaveOperationDtoValidator(context, userId);
@@ -168,8 +163,10 @@ public class TricountController(TricountContext context, IMapper mapper) : Contr
         if (!validationResult.IsValid)
             return BadRequest(new { Errors = validationResult.Errors.Select(e => e.ErrorMessage) });
 
+        Operation op;
+
         if (dto.Id == 0) {
-            var op = new Operation {
+            op = new Operation {
                 Title = dto.Title.Trim(),
                 Amount = dto.Amount,
                 OperationDate = dto.OperationDate,
@@ -207,44 +204,41 @@ public class TricountController(TricountContext context, IMapper mapper) : Contr
             return Ok(result);
 
         } else {
-            var existingOp = await context.Operations
-                            .Include(o => o.Repartitions)
-                            .FirstOrDefaultAsync(o => o.Id == dto.Id);
+            op = await context.Operations
+            .Include(o => o.Repartitions)
+            .FirstOrDefaultAsync(o => o.Id == dto.Id);
 
-            if (existingOp == null) {
+            if (op is null) {
                 return BadRequest(new { Errors = new[] { "operation not found" } });
             }
-            existingOp.Title = dto.Title.Trim();
-            existingOp.Amount = dto.Amount;
-            existingOp.OperationDate = dto.OperationDate;
-            existingOp.InitiatorId = dto.Initiator;
 
-            existingOp.Repartitions.Clear();
+            op.Title = dto.Title.Trim();
+            op.Amount = dto.Amount;
+            op.OperationDate = dto.OperationDate;
+            op.InitiatorId = dto.Initiator;
+
+            // reset 
+            op.Repartitions.Clear();
             foreach (var r in dto.Repartitions) {
-                existingOp.Repartitions.Add(new Repartition {
+                op.Repartitions.Add(new Repartition {
+                    OperationId = op.Id, 
                     UserId = r.User,
-                    Weight = r.Weight,
+                    Weight = r.Weight
                 });
             }
-            await context.SaveChangesAsync();
-
-            var updated = await context.Operations
-                            .Include(o => o.Repartitions)
-                            .Where(o => o.Id == existingOp.Id)
-                            .Select(o => new {
-                                id = o.Id,
-                                title = o.Title,
-                                amount = o.Amount,
-                                operation_date = o.OperationDate,
-                                initiator = o.InitiatorId,
-                                created_at = o.CreatedAt,
-                                repartitions = o.Repartitions
-                                .Select(r => new { user = r.UserId, weight = r.Weight })
-                                .ToList()
-                            }).SingleAsync();
-            return Ok(updated);
         }
+        await context.SaveChangesAsync();
+
+        //recharge l'opération complète 
+        var opFull = await context.Operations
+            .Include(o => o.Repartitions)
+            .FirstAsync(o => o.Id == op.Id);
+
+        var dtoResult = _mapper.Map<OperationDto>(opFull);
+
+        return Ok(dtoResult);
     }
+
 
     [HttpPost("save_tricount")]
     public async Task<IActionResult> SaveTricount([FromBody] SaveTricountDto dto) {
