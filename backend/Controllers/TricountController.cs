@@ -24,6 +24,12 @@ public class TricountController(TricountContext context, IMapper mapper) : Contr
         return "\"Hello from project prid-2526-a07!\"";
     }
 
+    private bool TryGetCurrentUserId(out int userId)
+    {
+        var userIdStr = User.FindFirstValue(ClaimTypes.NameIdentifier);
+        return int.TryParse(userIdStr, out userId);
+    }
+
     // POST: rpc/reset_database
     [AllowAnonymous]
     [HttpPost("reset_database")]
@@ -37,10 +43,10 @@ public class TricountController(TricountContext context, IMapper mapper) : Contr
     [HttpGet("get_my_tricounts")]
     public async Task<IActionResult> GetMyTricounts() {
         //s'assurer qu il y a un user connecter
-        var userIdStr = User.FindFirstValue(ClaimTypes.NameIdentifier);
-        if (string.IsNullOrEmpty(userIdStr))
+        
+        if (!TryGetCurrentUserId(out var userId))
             return Unauthorized();
-        var userId = int.Parse(userIdStr);
+        
 
         // recupere le user pour connaitre son role
         var currentUser = await context
@@ -109,8 +115,7 @@ public class TricountController(TricountContext context, IMapper mapper) : Contr
         if (body == null || string.IsNullOrWhiteSpace(body.Title))
             return BadRequest("no title");
 
-        var user = User.FindFirstValue(ClaimTypes.NameIdentifier); // cherche le user dans le token
-        if (!int.TryParse(user, out var userId))
+        if (!TryGetCurrentUserId(out var userId))
             return Unauthorized();
 
         var title = body.Title.Trim();
@@ -126,10 +131,8 @@ public class TricountController(TricountContext context, IMapper mapper) : Contr
 
     [HttpPost("delete_tricount")]
     public async Task<IActionResult> DeleteTricount([FromBody] DeleteTricountDto body) {
-        var user = User.FindFirstValue(ClaimTypes.NameIdentifier); // cherche le user dans le token
-        if (!int.TryParse(user, out var userId)) {
+        if (!TryGetCurrentUserId(out var userId))
             return Unauthorized();
-        }
         var id = body.TricountId;
 
         var tricount = await context.Tricounts.FindAsync(id);
@@ -156,8 +159,7 @@ public class TricountController(TricountContext context, IMapper mapper) : Contr
     //testrunner 15/19
     [HttpPost("save_operation")]
     public async Task<IActionResult> SaveOperation([FromBody] SaveOperationDto dto) {
-        var userIdStr = User.FindFirstValue(ClaimTypes.NameIdentifier);
-        if (!int.TryParse(userIdStr, out var userId))
+       if (!TryGetCurrentUserId(out var userId))
             return Unauthorized();
 
         var validator = new SaveOperationDtoValidator(context, userId);
@@ -247,8 +249,7 @@ public class TricountController(TricountContext context, IMapper mapper) : Contr
     [HttpPost("save_tricount")]
     public async Task<IActionResult> SaveTricount([FromBody] SaveTricountDto dto) {
         // user connecté
-        var userIdStr = User.FindFirstValue(ClaimTypes.NameIdentifier);
-        if (!int.TryParse(userIdStr, out var userId))
+        if (!TryGetCurrentUserId(out var userId))
             return Unauthorized();
 
         var currentUserRole = await context.Users
@@ -406,8 +407,7 @@ public class TricountController(TricountContext context, IMapper mapper) : Contr
 
     [HttpPost("delete_operation")]
     public async Task<IActionResult> DeleteOperation([FromBody] DeleteOperationDto body) {
-        var userIdStr = User.FindFirstValue(ClaimTypes.NameIdentifier);
-        if (!int.TryParse(userIdStr, out var userId))
+        if (!TryGetCurrentUserId(out var userId))
             return Unauthorized();
 
         var op = await context.Operations.FirstOrDefaultAsync(o => o.Id == body.Id);
@@ -446,10 +446,8 @@ public class TricountController(TricountContext context, IMapper mapper) : Contr
     [HttpGet("get_tricount_balance")]
     public async Task<IActionResult> GetTricountBalance([FromQuery] int tricount_id) {
         // Vérifier que l'utilisateur est connecté
-        var userIdStr = User.FindFirstValue(ClaimTypes.NameIdentifier);
-        if (!int.TryParse(userIdStr, out var userId))
+        if (!TryGetCurrentUserId(out var userId))
             return Unauthorized();
-
         // Vérifier que le tricount existe
         var tricount = await context.Tricounts
         .Include(t => t.Participants)
