@@ -185,24 +185,6 @@ public class TricountController(TricountContext context, IMapper mapper) : Contr
             context.Operations.Add(op);
 
 
-            await context.SaveChangesAsync();
-
-            var result = await context.Operations
-                            .Include(o => o.Repartitions)
-                            .Where(o => o.Id == op.Id)
-                            .Select(o => new {
-                                id = o.Id,
-                                title = o.Title,
-                                amount = o.Amount,
-                                operation_date = o.OperationDate,
-                                initiator = o.InitiatorId,
-                                created_at = o.CreatedAt,
-                                repartitions = o.Repartitions
-                                .Select(r => new { user = r.UserId, weight = r.Weight })
-                                .ToList()
-                            }).SingleAsync();
-            return Ok(result);
-
         } else {
             op = await context.Operations
             .Include(o => o.Repartitions)
