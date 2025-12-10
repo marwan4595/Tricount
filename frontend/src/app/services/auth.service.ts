@@ -55,7 +55,7 @@ export class AuthService {
 
   getUserId(): number | null {
     const decoded = this.decodeToken();
-    return decoded ? Number(decoded.sub) : null;
+    return decoded ? Number(decoded.nameid) : null;
   }
 
 

@@ -4,10 +4,11 @@ import { TricountsService } from 'src/app/services/tricounts.service';
 import { OperationDto, TricountDto } from 'src/app/models/tricounts.models';
 import { ActivatedRoute, Router } from '@angular/router';
 import { AuthService } from '../../services/auth.service';
+import { CommonModule } from '@angular/common';
 
 @Component({
   selector: 'app-view-tricount',
-  imports: [],
+  imports: [CommonModule],
   templateUrl: './view-tricount.component.html',
   styleUrl: './view-tricount.component.css'
 })
@@ -113,6 +114,7 @@ export class ViewTricountComponent implements OnInit, OnDestroy {
       const part = op.amount * (myRep.weight / totalWeight);
       total += part;
     }
+    total = Math.round(total * 100) / 100; // pour arrondir à é nombre apres la virgule 
     return total;
   }
 
@@ -122,5 +124,8 @@ export class ViewTricountComponent implements OnInit, OnDestroy {
     return u ? u.full_name : 'Unknown';
   }
 
+  goToOperation(op: OperationDto) {
+    this.router.navigate(['/operation', op.id]);
+  }
 
 }
