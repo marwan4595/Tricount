@@ -221,7 +221,7 @@ public class TricountController(TricountContext context, IMapper mapper) : Contr
             op.Repartitions.Clear();
             foreach (var r in dto.Repartitions) {
                 op.Repartitions.Add(new Repartition {
-                    OperationId = op.Id, 
+                    OperationId = op.Id,
                     UserId = r.User,
                     Weight = r.Weight
                 });
@@ -242,40 +242,40 @@ public class TricountController(TricountContext context, IMapper mapper) : Contr
 
     [HttpPost("save_tricount")]
     public async Task<IActionResult> SaveTricount([FromBody] SaveTricountDto dto) {
-        // user connecté
+   
         if (!TryGetCurrentUserId(out var userId))
             return Unauthorized();
 
         var currentUserRole = await context.Users
-              .Where(u => u.Id == userId)
-              .Select(u => u.Role)
-              .FirstOrDefaultAsync();
+            .Where(u => u.Id == userId)
+            .Select(u => u.Role)
+            .FirstOrDefaultAsync();
 
         var isAdmin = currentUserRole == Roles.Admin;
 
-        // Validation via FluentValidation
+        // 2) Validation via FluentValidation (règles métier + droits de base)
         var validator = new SaveTricountDtoValidator(context, userId);
         var validationResult = await validator.ValidateAsync(dto);
 
         if (!validationResult.IsValid) {
-            // format d’erreur simple, lisible, et conforme à ce que ton prof attend
             return BadRequest(new {
                 Errors = validationResult.Errors.Select(e => e.ErrorMessage)
             });
         }
 
+       
         dto.Title = dto.Title.Trim();
 
-        // Participants : liste d’ids envoyée par le client
+        
         var participantIds = (dto.Participants ?? new List<int>())
             .Distinct()
             .ToList();
 
-        // ajoute toujours le créateur mais pas l'admin
+        // ajout créateur
         if (!isAdmin && !participantIds.Contains(userId))
             participantIds.Add(userId);
 
-        // Vérifier que tous les participants existent
+        
         var existingUserIds = await context.Users
             .Where(u => participantIds.Contains(u.Id))
             .Select(u => u.Id)
@@ -287,12 +287,12 @@ public class TricountController(TricountContext context, IMapper mapper) : Contr
         Tricount tricount;
 
         if (dto.Id == 0) {
-            // ---------- CRÉATION ----------
+            
             tricount = new Tricount {
                 Title = dto.Title,
                 Description = dto.Description,
-                CreatedAt = DateTime.UtcNow,   // respect de la règle "auto"
-                CreatorId = userId,            // créateur fixé ici → non modifiable
+                CreatedAt = DateTime.UtcNow, // auto
+                CreatorId = userId,          // non modifiable
             };
 
             foreach (var pid in participantIds)
@@ -300,9 +300,10 @@ public class TricountController(TricountContext context, IMapper mapper) : Contr
 
             context.Tricounts.Add(tricount);
         } else {
-            // ---------- MODIFICATION ----------
+            
             tricount = await context.Tricounts
                 .Include(t => t.Participants)
+                    .ThenInclude(p => p.User)
                 .Include(t => t.Operations)
                     .ThenInclude(o => o.Repartitions)
                 .FirstOrDefaultAsync(t => t.Id == dto.Id);
@@ -310,14 +311,14 @@ public class TricountController(TricountContext context, IMapper mapper) : Contr
             if (tricount is null)
                 return BadRequest(new { Errors = new[] { "access denied" } });
 
-            // Propriétaire ou participant ?
+            // proprio ou participant 
             var isParticipant = tricount.CreatorId == userId
                 || tricount.Participants.Any(p => p.UserId == userId);
 
             if (!isAdmin && !isParticipant)
                 return BadRequest(new { Errors = new[] { "access denied" } });
 
-            // Interdiction de retirer un user impliqué dans des opérations
+            //  pas retirer un user impliqué dans des opérations
             var usersWithExpense = tricount.Operations
                 .SelectMany(o => o.Repartitions.Select(r => r.UserId)
                     .Append(o.InitiatorId))
@@ -326,26 +327,27 @@ public class TricountController(TricountContext context, IMapper mapper) : Contr
 
             if (usersWithExpense.Any(uid => !participantIds.Contains(uid))) {
                 return BadRequest(new {
-                    Errors = new[] {
+                    Errors = new[]
+                    {
                     "You cannot remove a participant implied in operations for this tricount"
                 }
                 });
             }
 
-            // Interdiction de retirer le créateur
+            // pas retirer le créateur
             if (!participantIds.Contains(tricount.CreatorId)) {
                 return BadRequest(new {
-                    Errors = new[] {
+                    Errors = new[]
+                    {
                     "You cannot remove the participation of the owner of a tricount"
                 }
                 });
             }
 
-            // Ici on respecte bien : créateur et created_at ne changent pas
+            
             tricount.Title = dto.Title;
             tricount.Description = dto.Description;
 
-            // Mettre à jour les participations
             tricount.Participants.Clear();
             foreach (var pid in participantIds) {
                 tricount.Participants.Add(new Participation {
@@ -357,47 +359,36 @@ public class TricountController(TricountContext context, IMapper mapper) : Contr
 
         await context.SaveChangesAsync();
 
-
-        var result = await context.Tricounts
+        var tricountFull = await context.Tricounts
+            .AsNoTracking()
             .Where(t => t.Id == tricount.Id)
-            .Select(t => new {
-                id = t.Id,
-                title = t.Title,
-                description = t.Description,
-                created_at = t.CreatedAt,
-                creator = t.CreatorId,
-                participants = t.Participants
-                    .Select(p => new {
-                        id = p.User.Id,
-                        email = p.User.Email,
-                        full_name = p.User.Name,
-                        iban = p.User.Iban,
-                        role = p.User.Role,
-                    })
-                    .OrderBy(u => u.id)
-                    .ToList(),
-                operations = t.Operations
-                    .OrderByDescending(o => o.OperationDate)
-                    .ThenByDescending(o => o.Id)
-                    .Select(o => new {
-                        id = o.Id,
-                        title = o.Title,
-                        amount = o.Amount,
-                        operation_date = o.OperationDate,
-                        initiator = o.InitiatorId,
-                        created_at = o.CreatedAt,
-                        repartitions = o.Repartitions
-                            .OrderBy(r => r.UserId)
-                            .Select(r => new { user = r.UserId, weight = r.Weight })
-                            .ToList(),
-                    })
-                    .ToList(),
-            })
+            .Include(t => t.Participants)
+                .ThenInclude(p => p.User)
+            .Include(t => t.Operations)
+                .ThenInclude(o => o.Repartitions)
             .SingleAsync();
 
-        // Les tests Postman attendent un 200 OK avec l’objet complet du tricount
-        return Ok(result);
+        var resultDto = _mapper.Map<TricountDto>(tricountFull);
+
+        resultDto.Participants = resultDto.Participants
+            .OrderBy(p => p.Id)
+            .ToList();
+
+        resultDto.Operations = resultDto.Operations
+            .OrderByDescending(o => o.OperationDate)
+            .ThenByDescending(o => o.Id)
+            .ToList();
+
+        foreach (var opDto in resultDto.Operations) {
+            opDto.Repartitions = opDto.Repartitions
+                .OrderBy(r => r.UserId)
+                .ToList();
+        }
+
+        
+        return Ok(resultDto);
     }
+
 
     [HttpPost("delete_operation")]
     public async Task<IActionResult> DeleteOperation([FromBody] DeleteOperationDto body) {
