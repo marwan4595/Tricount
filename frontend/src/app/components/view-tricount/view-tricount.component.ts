@@ -39,7 +39,7 @@ export class ViewTricountComponent implements OnInit, OnDestroy {
       return;
     }
 
-    // va ecouter le cache pour voir si ce le tricount a deja ete charger 
+    // va ecouter le cache pour voir si le tricount a deja ete charger 
     this.sub = this.tricountsService.tricounts$.subscribe(list => {
       const tc = list.find(t => t.id === this.tricountId);
       if (tc) {
@@ -124,8 +124,27 @@ export class ViewTricountComponent implements OnInit, OnDestroy {
     return u ? u.full_name : 'Unknown';
   }
 
-  goToOperation(op: OperationDto) {
+  goToEditOperation(op: OperationDto) {
     this.router.navigate(['/operation', op.id]);
+  }
+
+  goToAddOperation() {
+    this.router.navigate(['/operation', 0]);
+  }
+
+  goToEditTricount() {
+    this.router.navigate(['/EditTricounts', this.tricount?.id]);
+  }
+
+  get hasOperations(): boolean {
+    return !!this.tricount && this.tricount.operations.length > 0;
+  }
+
+  get isAlone(): boolean {
+    if(!this.tricount || this.userId == null) return false;
+
+    // voir si je suis le seul participant 
+    return this.tricount.participants.length === 1 && this.tricount.participants[0].id === this.userId;
   }
 
 }

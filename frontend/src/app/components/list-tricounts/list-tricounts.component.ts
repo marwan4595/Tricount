@@ -95,4 +95,8 @@ export class ListTricountsComponent implements OnInit {
     this.router.navigate(['/tricounts', t.id])
   }
 
+  goToAddTricount() {
+    this.router.navigate(['/AddTricounts', 0]);
+  }
+
 }

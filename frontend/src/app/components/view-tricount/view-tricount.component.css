@@ -67,13 +67,24 @@
 /* bouton view balance */
 .view-balance-btn {
   width: 100%;
-  border-radius: 6px;
+  margin: 8px 0;
+  padding: 12px;
+  background: #2da44e;       /* vert activé */
+  color: white;
+  border-radius: 8px;
   border: none;
-  background: #2ecc71;
-  color: #fff;
+  font-size: 16px;
   font-weight: 600;
-  padding: 8px 0;
-  margin-bottom: 8px;
+  cursor: pointer;
+  transition: 0.15s ease;
+}
+
+.view-balance-btn.disabled,
+.view-balance-btn:disabled {
+  background: #cccccc !important; /* gris */
+  color: #777;
+  cursor: not-allowed;
+  box-shadow: none;
 }
 
 /* opérations */
@@ -163,3 +174,42 @@
   justify-content: center;
   box-shadow: 0 3px 6px rgba(0, 0, 0, 0.25);
 }
+
+.empty-wrapper {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.empty-card {
+  background: #ffffff;
+  border-radius: 12px;
+  padding: 16px 20px;
+  text-align: center;
+  box-shadow: 0 2px 6px rgba(0,0,0,0.12);
+  max-width: 260px;
+}
+
+.empty-title {
+  font-weight: 700;
+  margin-bottom: 4px;
+}
+
+.empty-text {
+  font-size: 13px;
+  color: #666;
+  margin-bottom: 12px;
+}
+
+.empty-btn {
+  border: none;
+  border-radius: 999px;
+  padding: 8px 18px;
+  background: #0d6efd;
+  color: #fff;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
