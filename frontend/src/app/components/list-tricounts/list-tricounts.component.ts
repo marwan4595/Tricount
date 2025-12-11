@@ -100,7 +100,7 @@ export class ListTricountsComponent implements OnInit {
   }
 
   goToAddTricount() {
-    this.router.navigate(['/AddTricounts', 0]);
+    this.router.navigate(['/tricounts/new']);
   }
 
 }
