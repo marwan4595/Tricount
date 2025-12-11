@@ -6,6 +6,10 @@ import { provideRouter } from '@angular/router';
 import { AppComponent } from './app/components/app/app.component';
 import { environment } from './environments/environment';
 import { appRoutes } from './app/routing/app.routing';
+import { HTTP_INTERCEPTORS } from '@angular/common/http';
+import { AuthInterceptor } from './app/services/auth.interceptor';
+
+
 
 export const BASE_URL = new InjectionToken<string>('BASE_URL');
 
@@ -17,8 +21,14 @@ const providers = [
     provideHttpClient(withInterceptorsFromDi()),
     provideRouter(appRoutes),
     provideAnimationsAsync(),
-    { provide: APP_ID, useValue: 'prid-tuto' },
+    { provide: APP_ID, useValue: 'prid-2526-a07' },
     { provide: BASE_URL, useFactory: getBaseUrl, deps: [] },
+
+    {
+      provide: HTTP_INTERCEPTORS,
+      useClass: AuthInterceptor,
+      multi: true
+    }
 ];
 
 if (environment.production) {

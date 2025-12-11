@@ -1,0 +1,68 @@
+<div class="login-page">
+  <div class="phone-frame">
+    <div class="login-header">
+      <span>Login</span>
+    </div>
+
+    <div class="login-content">
+      <form class="login-form" (ngSubmit)="onSubmit()">
+        <div class="form-group">
+          <input
+            type="email"
+            placeholder="Email"
+            [(ngModel)]="email"
+            name="email"
+          />
+        </div>
+
+        <div class="form-group">
+          <input
+            type="password"
+            placeholder="Password"
+            [(ngModel)]="password"
+            name="password"
+          />
+        </div>
+
+        <button type="submit" class="login-btn">
+          Login
+        </button>
+      </form>
+
+      <div class="error" *ngIf="errorMessage">
+        {{ errorMessage }}
+      </div>
+
+      <div class="signup-link">
+        <a routerLink="/signup">Don't have an account ? Sign up here!</a>
+      </div>
+
+      <div class="quick-login-box">
+        <a (click)="quickLogin('bepenelle@epfc.eu', 'Password1,')">
+          Login as bepenelle@epfc.eu
+        </a>
+        <a (click)="quickLogin('boverhaegen@epfc.eu', 'Password1,')">
+          Login as boverhaegen@epfc.eu
+        </a>
+        <a (click)="quickLogin('gedielman@epfc.eu', 'Password1,')">
+          Login as gedielman@epfc.eu
+        </a>
+        <a (click)="quickLogin('xapigeolet@epfc.eu', 'Password1,')">
+          Login as xapigeolet@epfc.eu
+        </a>
+        <a (click)="quickLogin('mamichel@epfc.eu', 'Password1,')">
+          Login as mamichel@epfc.eu
+        </a>
+        <a (click)="quickLogin('admin@epfc.eu', 'Password1,')">
+          Login as admin@epfc.eu
+        </a>
+
+        <a class="reset" (click)="resetDb()">
+          Reset Database
+        </a>
+      </div>
+    </div>
+  </div>
+</div>
+
+
