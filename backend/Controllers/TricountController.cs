@@ -13,10 +13,12 @@ namespace TricountApp.Controllers;
 [Route("rpc")]
 [ApiController]
 [Authorize]
-public class TricountController(TricountContext context, IMapper mapper, TricountService tricountService) : ControllerBase
+public class TricountController(TricountContext context, IMapper mapper, TricountService tricountService,OperationService operationService) : ControllerBase
 {
     private readonly IMapper _mapper = mapper;
     private readonly TricountService _tricountService = tricountService;
+    private readonly OperationService _operationService = operationService;
+   
     // GET: rpc/ping
     [AllowAnonymous]
     [HttpGet("ping")]
@@ -151,75 +153,37 @@ public class TricountController(TricountContext context, IMapper mapper, Tricoun
         return NoContent();
     }
 
-
     [HttpPost("save_operation")]
-    public async Task<IActionResult> SaveOperation([FromBody] SaveOperationDto dto) {
+    public async Task<IActionResult> SaveOperation([FromBody] SaveOperationDto dto)
+    {
         if (!TryGetCurrentUserId(out var userId))
             return Unauthorized();
 
+        // 1) Validation via FluentValidation (règles métier + droits d’accès)
         var validator = new SaveOperationDtoValidator(context, userId);
         var validationResult = await validator.ValidateAsync(dto);
 
         if (!validationResult.IsValid)
-            return BadRequest(new { Errors = validationResult.Errors.Select(e => e.ErrorMessage) });
-
-        Operation op;
-
-        if (dto.Id == 0) {
-            op = new Operation {
-                Title = dto.Title.Trim(),
-                Amount = dto.Amount,
-                OperationDate = dto.OperationDate,
-                CreatedAt = DateTime.UtcNow,
-                TricountId = dto.TricountId,
-                InitiatorId = dto.Initiator,
-            };
-
-
-            foreach (var r in dto.Repartitions) {
-                op.Repartitions.Add(new Repartition {
-                    UserId = r.User,
-                    Weight = r.Weight
-                });
-            }
-            context.Operations.Add(op);
-
-
-        } else {
-            op = await context.Operations
-            .Include(o => o.Repartitions)
-            .FirstOrDefaultAsync(o => o.Id == dto.Id);
-
-            if (op is null) {
-                return BadRequest(new { Errors = new[] { "operation not found" } });
-            }
-
-            op.Title = dto.Title.Trim();
-            op.Amount = dto.Amount;
-            op.OperationDate = dto.OperationDate;
-            op.InitiatorId = dto.Initiator;
-
-            // reset 
-            op.Repartitions.Clear();
-            foreach (var r in dto.Repartitions) {
-                op.Repartitions.Add(new Repartition {
-                    OperationId = op.Id,
-                    UserId = r.User,
-                    Weight = r.Weight
-                });
-            }
+        {
+            return BadRequest(new
+            {
+                Errors = validationResult.Errors.Select(e => e.ErrorMessage)
+            });
         }
-        await context.SaveChangesAsync();
 
-        //recharge l'opération complète 
-        var opFull = await context.Operations
-            .Include(o => o.Repartitions)
-            .FirstAsync(o => o.Id == op.Id);
+        // 2) Logique métier EF + mapping dans le service
+        var opDto = await _operationService.SaveOperationAsync(dto);
 
-        var dtoResult = _mapper.Map<OperationDto>(opFull);
+        if (opDto is null)
+        {
+            // Cas : update sur une opération inexistante
+            return BadRequest(new { Errors = new[] { "operation not found" } });
+        }
 
-        return Ok(dtoResult);
+        // 3) Retourner l’opération au format DTO (comme attendu par le test_runner)
+        return Ok(opDto);
     }
+
 
 
     [HttpPost("save_tricount")]
@@ -227,7 +191,6 @@ public class TricountController(TricountContext context, IMapper mapper, Tricoun
         if (!TryGetCurrentUserId(out var userId))
             return Unauthorized();
 
-        // Validation via FluentValidation (règles métier de base)
         var validator = new SaveTricountDtoValidator(context, userId);
         var validationResult = await validator.ValidateAsync(dto);
 
@@ -237,17 +200,16 @@ public class TricountController(TricountContext context, IMapper mapper, Tricoun
             });
         }
 
-        // Logique métier + accès DB délégués au service
+        // logique métier + accès DB délégués au service
         var (ok, errorMessage, tricountDto) = await _tricountService.SaveTricountAsync(dto, userId);
 
         if (!ok || tricountDto is null) {
-            // On garde le même format d’erreur que tu utilisais déjà
+            
             return BadRequest(new {
                 Errors = new[] { errorMessage ?? "unknown error" }
             });
         }
 
-        // Les tests attendent un 200 OK avec l’objet complet du tricount
         return Ok(tricountDto);
     }
 

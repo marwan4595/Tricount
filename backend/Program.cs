@@ -97,6 +97,7 @@ builder.Services.AddScoped(provider =>
 
 builder.Services.AddScoped<IValidator<User>, UserValidator>();
 builder.Services.AddScoped<TricountService>();
+builder.Services.AddScoped<OperationService>();
 
 var app = builder.Build();
 
