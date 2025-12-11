@@ -145,12 +145,6 @@
     padding: 12px 8px;
 }
 
-.loading,
-.empty {
-    text-align: center;
-    margin-top: 20px;
-    color: #555;
-}
 
 /* liste des tricounts */
 .tricount-list {
@@ -198,4 +192,43 @@
     align-self: flex-start;
     font-size: 12px;
     color: #555;
+}
+
+.loading,
+.empty {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.empty-card {
+    background: #ffffff;
+    border-radius: 12px;
+    padding: 16px 20px;
+    text-align: center;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.12);
+    max-width: 260px;
+}
+
+.empty-title {
+    font-weight: 700;
+    margin-bottom: 4px;
+}
+
+.empty-text {
+    font-size: 13px;
+    color: #666;
+    margin-bottom: 12px;
+}
+
+.empty-btn {
+    border: none;
+    border-radius: 999px;
+    padding: 8px 18px;
+    background: #0d6efd;
+    color: #fff;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
 }

@@ -50,11 +50,15 @@
         Loading...
       </div>
 
-      <div *ngIf="!isLoading && tricounts.length === 0" class="empty">
-        You have no tricounts yet.
+      <div *ngIf="!isLoading && !hasTricounts" class="empty">
+          <div class="empty-card">
+            <div class="empty-title">No tricount yet!</div>
+            <div class="empty-text">Create your first tricount!</div>
+            <button class="empty-btn" (click)="goToAddTricount()">Create tricount</button>
+          </div>
       </div>
 
-      <div class="tricount-list" *ngIf="!isLoading && tricounts.length > 0">
+      <div class="tricount-list" *ngIf="!isLoading && hasTricounts">
         <div class="tricount-card" *ngFor="let t of tricounts" (click)="goToTricount(t)">
           <div class="left">
             <div class="tc-title">{{ t.title }}</div>

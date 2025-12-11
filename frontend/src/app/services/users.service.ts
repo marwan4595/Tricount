@@ -14,7 +14,7 @@ export class UsersService {
   getAllUsers(): Observable<UserDto[]> {
     if (!this._allUsers$) {
       this._allUsers$ = this.http
-        .post<UserDto[]>('/rpc/get_all_users', {})
+        .get<UserDto[]>('/rpc/get_all_users', {})
         .pipe(shareReplay(1)); // cache
     }
     return this._allUsers$;

@@ -43,15 +43,15 @@ export class TricountsService {
     }
 
     //verifie si un titre est disponible pour un tricount
-    checkTricountTitleAvailable(title: string, tricountId: number = 0): Observable<boolean> {
+    checkTricountTitleAvailable(title: string, tricountId: number | 0 ): Observable<boolean> {
 
-        const params = {
+        const body = {
             title: title,
-            tricount_id: tricountId.toString(),
+            tricount_id: tricountId,
         };
 
         return this.http
-            .get<boolean>(`${this.apiUrl}/rpc/check_tricount_title_available`, { params });
+            .post<boolean>(`${this.apiUrl}/rpc/check_tricount_title_available`, body);
     }
 
 

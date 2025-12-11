@@ -114,7 +114,7 @@ export class ViewTricountComponent implements OnInit, OnDestroy {
       const part = op.amount * (myRep.weight / totalWeight);
       total += part;
     }
-    total = Math.round(total * 100) / 100; // pour arrondir à é nombre apres la virgule 
+    total = Math.round(total * 100) / 100; // pour arrondir à deux nombres apres la virgule 
     return total;
   }
 

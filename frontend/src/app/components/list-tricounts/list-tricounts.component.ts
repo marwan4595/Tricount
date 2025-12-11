@@ -50,7 +50,16 @@ export class ListTricountsComponent implements OnInit {
 
   refresh(): void {
     this.isLoading = true;
-    this.tricountsService.refreshFromBackend();
+    this.tricountsService.refreshFromBackend().subscribe({
+      next: () => {
+        // tricounts$ fera le setTricount quand les données arriveront
+        this.isLoading = false;
+      },
+      error: (err: any) => {
+        console.error(err);
+        this.isLoading = false;
+      }
+    });
   }
 
   getCreatorName(t: TricountDto): string {
@@ -101,6 +110,10 @@ export class ListTricountsComponent implements OnInit {
 
   goToAddTricount() {
     this.router.navigate(['/tricounts/new']);
+  }
+
+  get hasTricounts(): boolean {
+    return this.tricounts.length > 0 ;
   }
 
 }
