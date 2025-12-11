@@ -1,0 +1,76 @@
+<div class="tricount-page">
+  <div class="phone-frame">
+    <div class="header">
+      <button class="icon-btn" (click)="toggleMenu()">
+        &#9776;  <!-- menu hamburger -->
+      </button>
+      <span class="title">Your tricounts</span>
+      <div class="header-actions">
+        <button class="icon-btn" (click)="refresh()">
+          &#10227; <!-- refresh -->
+        </button>
+        <button class="icon-btn" (click)="goToAddTricount()">
+          &#43;     <!-- + -->
+        </button>
+      </div>
+    </div>
+    <!-- MENU LATERAL -->
+    <div class="side-menu" [class.open]="isMenuOpen">
+      <div class="menu-header">
+        <div class="user-name">{{ userName }}</div>
+        <div class="user-email">{{ userEmail }}</div>
+      </div>
+
+      <div class="menu-section">
+        <button class="menu-item" (click)="toggleDarkMode()">
+          <span class="icon">🌙</span>
+          <span>Switch to Dark Mode</span>
+        </button>
+
+        <button class="menu-item" (click)="onLogout()">
+          <span class="icon">↩</span>
+          <span>Logout</span>
+        </button>
+      </div>
+
+      <div class="menu-section">
+        <button class="menu-item" (click)="resetDb()">
+          <span class="icon">⟳</span>
+          <span>Reset Database</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- overlay sombre quand le menu est ouvert -->
+    <div class="backdrop" *ngIf="isMenuOpen" (click)="closeMenu()"></div>
+    
+    <!-- CONTENU PRINCIPAL -->
+    <div class="content">
+      <div *ngIf="isLoading" class="loading">
+        Loading...
+      </div>
+
+      <div *ngIf="!isLoading && tricounts.length === 0" class="empty">
+        You have no tricounts yet.
+      </div>
+
+      <div class="tricount-list" *ngIf="!isLoading && tricounts.length > 0">
+        <div class="tricount-card" *ngFor="let t of tricounts" (click)="goToTricount(t)">
+          <div class="left">
+            <div class="tc-title">{{ t.title }}</div>
+            <div class="tc-desc">
+              {{ t.description || 'No description' }}
+            </div>
+            <div class="tc-author">
+              by {{ getCreatorName(t) }}
+            </div>
+          </div>
+          <div class="right">
+            {{ getFriendsLabel(t) }}
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+

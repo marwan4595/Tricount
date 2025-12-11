@@ -1,0 +1,85 @@
+<div class="tricount-page">
+  <div class="phone-frame">
+    <div class="header">
+      <button class="icon-btn" (click)="goBack()">←</button>
+      <span class="title">{{ tricount?.title }}</span>
+      <div class="header-actions">
+        <button class="icon-btn" (click)="refresh()">⟳</button>
+        <button class="icon-btn" (click)="goToEditTricount()">✎</button>
+        <button class="icon-btn">🗑</button>
+      </div>
+    </div>
+
+    <div class="content">
+      <button class="view-balance-btn" [class.disabled]="!hasOperations" [disabled]="!hasOperations">
+        ↔ View Balance
+      </button>
+
+      <div *ngIf="isLoading" class="loading">
+        Loading...
+      </div>
+
+      <!-- si il y a des operations : -->
+      <div *ngIf="!isLoading && hasOperations" class="operations-list">
+        <div class="operation-card" *ngFor="let op of sortedOperations" (click)="goToEditOperation(op)">
+          <div class="op-left">
+            <div class="op-title">{{ op.title }}</div>
+            <div class="op-sub">
+              Paid by {{ getPayerName(op) }}
+            </div>
+          </div>
+          <div class="op-right">
+            <div class="op-amount">
+              {{ op.amount }} €
+            </div>
+            <div class="op-date">
+              {{ op.operation_date}}
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- si il y a pas d'operations : -->
+      <div *ngIf="!isLoading && !hasOperations" class="empty-wrapper">
+
+        <!-- isAlone -->
+        <div *ngIf="isAlone; else emptyTricount" class="empty-card">
+          <div class="empty-title">You're alone!</div>
+          <div class="empty-text">Click below to add your friends!</div>
+          <button class="empty-btn" (click)="goToEditTricount()">Add friends</button>
+        </div>
+
+        <!-- !isAlone mais pas d'operation -->
+        <ng-template #emptyTricount>
+          <div class="empty-card">
+            <div class="empty-title">Your tricount is empty!</div>
+            <div class="empty-text">Click below to add your first expense!</div>
+            <button class="empty-btn" (click)="goToAddOperation()">Add an expense</button>
+          </div>
+        </ng-template>
+
+      </div>
+
+    </div>
+
+    <div class="footer">
+      <div class="footer-col">
+        <div class="footer-label">MY TOTAL</div>
+        <div class="footer-value">
+          {{ myTotal}} €
+        </div>
+      </div>
+
+      <button class="add-btn" (click)="goToAddOperation()">
+        +
+      </button>
+
+      <div class="footer-col">
+        <div class="footer-label">TOTAL EXPENSES</div>
+        <div class="footer-value">
+          {{ totalExpenses}} €
+        </div>
+      </div>
+    </div>
+  </div>
+</div>

@@ -1,12 +1,17 @@
+// src/app/routing/app.routing.ts
 import { Routes } from '@angular/router';
-
-import { HomeComponent } from '../components/home/home.component';
-import { CounterComponent } from '../components/counter/counter.component';
-import { FetchDataComponent } from '../components/fetch-data/fetch-data.component';
+import { LoginComponent } from '../components/login/login.component';
+import { SignupComponent } from '../components/signup/signup.component';
+import { ListTricountsComponent } from '../components/list-tricounts/list-tricounts.component';
+import { ViewTricountComponent } from '../components/view-tricount/view-tricount.component';
+import { AddTricountComponent } from '../components/add-tricount/add-tricount.component';
 
 export const appRoutes: Routes = [
-    { path: '', component: HomeComponent, pathMatch: 'full' },
-    { path: 'counter', component: CounterComponent },
-    { path: 'fetch-data', component: FetchDataComponent },
-    { path: '**', redirectTo: '' }
+  { path: 'login', component: LoginComponent },
+  { path: 'signup', component: SignupComponent },
+  { path: 'tricounts', component: ListTricountsComponent },
+  { path: 'tricounts/new', component: AddTricountComponent },
+  { path: 'tricounts/:id', component: ViewTricountComponent },
+  { path: '', redirectTo: 'login', pathMatch: 'full' },
 ];
+
