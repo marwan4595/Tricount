@@ -20,16 +20,20 @@ export class ListTricountsComponent implements OnInit {
   isMenuOpen = false;
   isDarkMode = false;
 
-  userName = "Boris"; // pour l'instant -> mettre l'utilisateur connecter
-  userEmail = "boverhaegen@epfc.eu"; // pareil
+  userName: string | null = null;
+  userEmail: string | null = null;
 
   constructor(
     private tricountsService: TricountsService,
     private router: Router,
-    private authService: AuthService
+    private authService: AuthService,
   ) { }
 
   ngOnInit(): void {
+
+    this.userName = this.authService.getUserName();
+    this.userEmail = this.authService.getUserEmail();
+
     this.tricountsService.tricounts$.subscribe(list => { // Tous les composants abonnés à tricounts$ reçoivent automatiquement la nouvelle liste
       this.tricounts = list; // met à jour la variable tricounts garce à tricounts$
       this.isLoading = false;

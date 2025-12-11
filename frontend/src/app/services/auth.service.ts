@@ -57,6 +57,14 @@ export class AuthService {
     const decoded = this.decodeToken();
     return decoded ? Number(decoded.nameid) : null;
   }
+  getUserName(): string | null {
+    const decoded = this.decodeToken();
+    return decoded ? String(decoded.unique_name) : null;
+  }
+  getUserEmail(): string | null {
+    const decoded = this.decodeToken();
+    return decoded ? String(decoded.email) : null;
+  }
 
 
 }

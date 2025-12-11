@@ -1,7 +1,7 @@
 import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
-import { BehaviorSubject, Observable, tap } from 'rxjs';
-import { TricountDto } from '../models/tricounts.models';
+import { BehaviorSubject, Observable, tap, map } from 'rxjs';
+import { TricountDto, SaveTricountRequest } from '../models/tricounts.models';
 import { environment } from '../../environments/environment';
 
 
@@ -40,6 +40,38 @@ export class TricountsService {
     // renvoie un tricount depuis la cache
     getTricountFromCache(id: number): TricountDto | undefined {
         return this._tricounts.find(t => t.id === id);
+    }
+
+    //verifie si un titre est disponible pour un tricount
+    checkTricountTitleAvailable(title: string, tricountId: number = 0): Observable<boolean> {
+
+        const params = {
+            title: title,
+            tricount_id: tricountId.toString(),
+        };
+
+        return this.http
+            .get<boolean>(`${this.apiUrl}/rpc/check_tricount_title_available`, { params });
+    }
+
+
+    // save add et edit avec mise à jour optimiste du cache
+    saveTricount(req: SaveTricountRequest): Observable<TricountDto> {
+        return this.http
+            .post<TricountDto>(`${this.apiUrl}/rpc/save_tricount`, req)
+            .pipe(
+                tap(saved => {
+                    const index = this._tricounts.findIndex(t => t.id === saved.id);
+                    if (index >= 0) {
+                        // édition
+                        this._tricounts[index] = saved;
+                    } else {
+                        // création
+                        this._tricounts.unshift(saved);
+                    }
+                    this.tricountsSubject.next([...this._tricounts]);
+                })
+            );
     }
 
 }

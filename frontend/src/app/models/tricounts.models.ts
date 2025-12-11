@@ -30,3 +30,11 @@ export interface TricountDto {
   participants: ParticipantDto[];
   operations: OperationDto[];
 }
+
+export interface SaveTricountRequest {
+  id: number;                // 0 = création
+  title: string;
+  description: string | null;
+  participants: number[];    // tableau d'id utilisateurs
+}
+
