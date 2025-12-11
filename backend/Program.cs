@@ -98,6 +98,7 @@ builder.Services.AddScoped(provider =>
 builder.Services.AddScoped<IValidator<User>, UserValidator>();
 builder.Services.AddScoped<TricountService>();
 builder.Services.AddScoped<OperationService>();
+builder.Services.AddScoped<TricountBalanceService>();
 
 var MyAllowSpecificOrigins = "_myAllowSpecificOrigins";
 

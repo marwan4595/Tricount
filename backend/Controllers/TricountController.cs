@@ -13,12 +13,16 @@ namespace TricountApp.Controllers;
 [Route("rpc")]
 [ApiController]
 [Authorize]
-public class TricountController(TricountContext context, IMapper mapper, TricountService tricountService,OperationService operationService) : ControllerBase
+public class TricountController(TricountContext context, IMapper mapper,
+TricountService tricountService,
+OperationService operationService,
+TricountBalanceService balanceService) : ControllerBase
 {
     private readonly IMapper _mapper = mapper;
     private readonly TricountService _tricountService = tricountService;
     private readonly OperationService _operationService = operationService;
-   
+    private readonly TricountBalanceService _balanceService = balanceService;
+
     // GET: rpc/ping
     [AllowAnonymous]
     [HttpGet("ping")]
@@ -154,8 +158,7 @@ public class TricountController(TricountContext context, IMapper mapper, Tricoun
     }
 
     [HttpPost("save_operation")]
-    public async Task<IActionResult> SaveOperation([FromBody] SaveOperationDto dto)
-    {
+    public async Task<IActionResult> SaveOperation([FromBody] SaveOperationDto dto) {
         if (!TryGetCurrentUserId(out var userId))
             return Unauthorized();
 
@@ -163,10 +166,8 @@ public class TricountController(TricountContext context, IMapper mapper, Tricoun
         var validator = new SaveOperationDtoValidator(context, userId);
         var validationResult = await validator.ValidateAsync(dto);
 
-        if (!validationResult.IsValid)
-        {
-            return BadRequest(new
-            {
+        if (!validationResult.IsValid) {
+            return BadRequest(new {
                 Errors = validationResult.Errors.Select(e => e.ErrorMessage)
             });
         }
@@ -174,8 +175,7 @@ public class TricountController(TricountContext context, IMapper mapper, Tricoun
         // 2) Logique métier EF + mapping dans le service
         var opDto = await _operationService.SaveOperationAsync(dto);
 
-        if (opDto is null)
-        {
+        if (opDto is null) {
             // Cas : update sur une opération inexistante
             return BadRequest(new { Errors = new[] { "operation not found" } });
         }
@@ -204,7 +204,7 @@ public class TricountController(TricountContext context, IMapper mapper, Tricoun
         var (ok, errorMessage, tricountDto) = await _tricountService.SaveTricountAsync(dto, userId);
 
         if (!ok || tricountDto is null) {
-            
+
             return BadRequest(new {
                 Errors = new[] { errorMessage ?? "unknown error" }
             });
@@ -255,95 +255,16 @@ public class TricountController(TricountContext context, IMapper mapper, Tricoun
 
     [HttpGet("get_tricount_balance")]
     public async Task<IActionResult> GetTricountBalance([FromQuery] int tricount_id) {
-        // Vérifier que l'utilisateur est connecté
         if (!TryGetCurrentUserId(out var userId))
             return Unauthorized();
-        // Vérifier que le tricount existe
-        var tricount = await context.Tricounts
-        .Include(t => t.Participants)
-        .FirstOrDefaultAsync(t => t.Id == tricount_id);
 
-        if (tricount is null)
+        try {
+            var result = await _balanceService.GetBalance(tricount_id, userId);
+            return Ok(result);
+        } catch (TricountNotFoundException) {
             return StatusCode(404, new { message = "tricount not found" });
-
-        var currentUserRole = await context.Users
-        .Where(u => u.Id == userId)
-        .Select(u => u.Role)
-        .FirstOrDefaultAsync();
-
-        var isAdmin = currentUserRole == Roles.Admin;
-
-        // utilisateur est créateur ou participant
-        var isParticipant = tricount.CreatorId == userId
-            || tricount.Participants.Any(p => p.UserId == userId);
-
-        if (!isAdmin && !isParticipant)
+        } catch (AccessDeniedException) {
             return Forbid("access denied");
-
-        // opérations du tricount avec répartitions
-        var operations = await context.Operations
-            .Include(o => o.Repartitions)
-            .Where(o => o.TricountId == tricount_id)
-            .ToListAsync();
-
-
-        // participants du tricount
-        var participantIds = await context.Participations
-            .Where(p => p.TricountId == tricount_id)
-            .Select(p => p.UserId)
-            .Distinct()
-            .OrderBy(id => id)
-            .ToListAsync();
-
-        //payé
-        var paidByUser = operations
-            .GroupBy(o => o.InitiatorId)
-            .ToDictionary(
-                g => g.Key,
-                g => g.Sum(o => o.Amount)
-        );
-
-        //a payé
-        var dueByUser = new Dictionary<int, decimal>();
-
-        foreach (var op in operations) {
-            var totalWeight = op.Repartitions.Sum(r => r.Weight);
-            if (totalWeight == 0)
-                continue;
-
-            foreach (var rep in op.Repartitions) {
-                var share = op.Amount * rep.Weight / totalWeight;
-
-                if (!dueByUser.ContainsKey(rep.UserId))
-                    dueByUser[rep.UserId] = 0m;
-
-                dueByUser[rep.UserId] += share;
-            }
         }
-
-        static decimal Trunc2(decimal value)
-        => Math.Truncate(value * 100m) / 100m;
-
-        var result = participantIds
-       .Select(uid => {
-           paidByUser.TryGetValue(uid, out var paid);
-           dueByUser.TryGetValue(uid, out var due);
-
-           var paidTrunc = Trunc2(paid);
-           var dueTrunc = Trunc2(due);
-           var balanceTrunc = Trunc2(paid - due);
-
-           return new {
-               user = uid,
-               paid = (double)paidTrunc,
-               due = (double)dueTrunc,
-               balance = (double)balanceTrunc
-           };
-       })
-       .ToList();
-
-        return Ok(result);
-
     }
-
 }
