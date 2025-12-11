@@ -8,6 +8,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 using TricountApp.Models;
 using TricountApp.Models.Entities;
+using TricountApp.Models.Services;
 using TricountApp.Models.Validators;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -95,6 +96,8 @@ builder.Services.AddScoped(provider =>
 );
 
 builder.Services.AddScoped<IValidator<User>, UserValidator>();
+builder.Services.AddScoped<TricountService>();
+builder.Services.AddScoped<OperationService>();
 
 var app = builder.Build();
 
