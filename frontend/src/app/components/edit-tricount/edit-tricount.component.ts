@@ -188,6 +188,6 @@ export class EditTricountComponent implements OnInit, OnDestroy {
   }
 
   back() {
-    this.router.navigate(['/tricounts']);
+    this.router.navigate(['/tricounts/',this.tricountId]);
   }
 }
