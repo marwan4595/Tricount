@@ -49,7 +49,7 @@ export class SignupComponent {
       return;
     }
 
-    this.fullName = 'checking';
+    this.fullNameStatus = 'checking';
     this.usersService.checkFullNameAvailable(name, 0).subscribe({
       next : (nameAvailable) => {
         this.fullNameStatus = nameAvailable ? 'available' : 'taken'
@@ -57,4 +57,17 @@ export class SignupComponent {
     })
   }
   
+  checkEmail() {
+    const mail = this.email.trim();
+    if(!mail){
+      this.emailStatus = 'idle';
+    }
+
+    this.email = 'checking';
+    this.usersService.checkEmailAvailable(mail, 0).subscribe({
+      next : (emailAvailable)=>{
+        this.emailStatus = emailAvailable ? 'available' : 'taken'
+      }, error : ()=>{this.emailStatus = 'error'}
+    })
+  }
 }
