@@ -1,0 +1,201 @@
+.tricount-page {
+    min-height: 100vh;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    background: #f3f6fb;
+    font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+}
+
+.phone-frame {
+    position: relative;
+    width: 360px;
+    height: 640px;
+    max-width: 100%;
+    max-height: 100vh;
+    background: #f5f7fb;
+    border-radius: 8px;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+}
+
+/* HEADER BLEU */
+.tc-header {
+  height: 56px;
+  background: #0d6efd;
+  color: #fff;
+  display: flex;
+  align-items: center;
+  padding: 0 12px;
+}
+
+.tc-header-back {
+  border: none;
+  background: transparent;
+  color: #fff;
+  font-size: 1.4rem;
+  margin-right: 8px;
+  cursor: pointer;
+}
+
+.tc-header-title {
+  flex: 1;
+  font-weight: 600;
+  font-size: 1.05rem;
+}
+
+.tc-header-right {
+  width: 40px;
+  text-align: right;
+}
+
+.tc-header-icon {
+  border: none;
+  background: transparent;
+  color: #fff;
+  font-size: 1.4rem;
+  margin-right: 8px;
+  cursor: pointer;
+}
+
+/* CONTENU SCROLLABLE DANS LE TÉLÉPHONE */
+.tc-content {
+  flex: 1;
+  padding: 12px 16px 16px 16px;
+  overflow-y: auto;
+  font-size: 0.9rem;
+}
+
+/* GROUPES DE FORMULAIRE */
+.tc-form-group {
+  margin-bottom: 16px;
+}
+
+.tc-label {
+  display: block;
+  margin-bottom: 2px;
+  font-size: 0.8rem;
+  color: #444;
+}
+
+/* INPUTS / TEXTAREA / SELECT */
+.tc-input {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 6px 8px;
+  border-radius: 4px;
+  border: 1px solid #ced4da;
+  background: #fff;
+  font-size: 0.9rem;
+  outline: none;
+}
+
+.tc-input:focus {
+  border-color: #0d6efd;
+  box-shadow: 0 0 0 1px rgba(13, 110, 253, 0.25);
+}
+
+.tc-textarea {
+  min-height: 60px;
+  resize: vertical;
+}
+
+.tc-select {
+  padding-right: 28px;
+}
+
+/* ÉTAT INVALID */
+.tc-input-invalid {
+  border-color: #dc3545 !important;
+}
+
+.tc-help-error {
+  margin-top: 2px;
+  font-size: 0.75rem;
+  color: #dc3545;
+}
+
+.tc-help-info {
+  margin-top: 2px;
+  font-size: 0.75rem;
+  color: #6c757d;
+}
+
+/* PARTICIPANTS */
+.tc-participants-header {
+  font-weight: 600;
+  margin-bottom: 4px;
+  font-size: 0.9rem;
+}
+
+.tc-participants-list {
+  list-style: none;
+  padding: 0;
+  margin: 0 0 8px 0;
+}
+
+.tc-participant-item {
+  display: flex;
+  align-items: center;
+  padding: 4px 0;
+}
+
+.tc-participant-icon {
+  margin-right: 8px;
+  font-size: 1rem;
+}
+
+.tc-participant-name {
+  flex: 1;
+}
+
+.tc-participant-owner {
+  font-weight: 600;
+}
+
+.tc-icon-btn {
+  border: none;
+  background: transparent;
+  cursor: pointer;
+  font-size: 1.1rem;
+}
+
+.tc-icon-btn:disabled {
+  opacity: 0.3;
+  cursor: default;
+}
+
+/* LIGNE D'AJOUT PARTICIPANT */
+.tc-add-participant-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.tc-add-btn {
+  padding: 4px;
+}
+
+/* FOOTER */
+.tc-footer {
+  margin-top: 8px;
+}
+
+.tc-primary-btn {
+  width: 100%;
+  border: none;
+  padding: 8px 0;
+  border-radius: 4px;
+  background: #0d6efd;
+  color: #fff;
+  font-weight: 600;
+  font-size: 0.95rem;
+  cursor: pointer;
+}
+
+.tc-primary-btn:disabled {
+  opacity: 0.6;
+  cursor: default;
+}

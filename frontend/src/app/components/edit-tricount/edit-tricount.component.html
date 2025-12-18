@@ -1,0 +1,127 @@
+<div class="tricount-page">
+  <div class="phone-frame">
+
+    <!-- header -->
+    <header class="tc-header">
+      <button type="button" class="tc-header-back" (click)="back()">&#8592;</button>
+      <div class="tc-header-title">Edit Tricount</div>
+      <div class="tc-header-right">
+        <!-- ajouter un vrai bouton save !!! -->
+        <button class="tc-header-icon">Save</button>
+      </div>
+    </header>
+
+    <!-- body -->
+    <form #f="ngForm" class="tc-content" (ngSubmit)="onSubmit(f)">
+
+      <!-- Title -->
+      <div class="tc-form-group">
+        <label for="title" class="tc-label">Title</label>
+        <input
+          id="title"
+          name="title"
+          type="text"
+          required
+          minlength="3"
+          [(ngModel)]="title"
+          (ngModelChange)="onTitleChange($event)"
+          #titleCtrl="ngModel"
+          [class.tc-input-invalid]="(titleCtrl.invalid && titleCtrl.touched) || titleStatus === 'notAvailable'"
+          class="tc-input"
+        />
+
+        <div class="tc-help-error" *ngIf="titleCtrl.invalid && titleCtrl.touched">
+          minimum 3 characters
+        </div>
+        <div class="tc-help-error" *ngIf="titleStatus === 'notAvailable'">
+          This title is already used
+        </div>
+        <div class="tc-help-info" *ngIf="titleStatus === 'checking'">
+          Checking availability…
+        </div>
+        <div class="tc-help-error" *ngIf="titleStatus === 'error'">
+          Error while checking title
+        </div>
+      </div>
+
+      <!-- Description -->
+      <div class="tc-form-group">
+        <label for="description" class="tc-label">Description</label>
+        <textarea
+          id="description"
+          name="description"
+          minlength="3"
+          [(ngModel)]="description"
+          #descCtrl="ngModel"
+          class="tc-input tc-textarea"
+          [class.tc-input-invalid]="descCtrl.value && descCtrl.invalid && descCtrl.touched"
+        ></textarea>
+
+        <div class="tc-help-error"
+             *ngIf="descCtrl.value && descCtrl.invalid && descCtrl.touched">
+          minimum 3 characters
+        </div>
+      </div>
+
+      <!-- Participants -->
+      <div class="tc-form-group">
+        <div class="tc-participants-header">
+          <span>Participants</span>
+        </div>
+
+        <ul class="tc-participants-list">
+          <li *ngFor="let p of participants" class="tc-participant-item">
+            <span class="tc-participant-icon">&#128100;</span>
+            <span class="tc-participant-name" [class.tc-participant-owner]="isOwner(p)">
+              {{ p.full_name }}
+              <span *ngIf="isOwner(p)"> (Owner)</span>
+            </span>
+            <button
+              type="button"
+              class="tc-icon-btn"
+              title="Remove participant"
+              (click)="removeParticipant(p)"
+              [disabled]="isOwner(p)"
+            >
+              &#128465;
+            </button>
+          </li>
+        </ul>
+
+        <!-- Add participant dropdown -->
+        <div class="tc-add-participant-row" *ngIf="availableUsersToAdd.length">
+          <select
+            name="newParticipant"
+            [(ngModel)]="selectedUserIdToAdd"
+            class="tc-input tc-select"
+          >
+            <option [ngValue]="null">Add a new participant</option>
+            <option *ngFor="let u of availableUsersToAdd" [ngValue]="u.id">
+              {{ u.full_name }}
+            </option>
+          </select>
+          <button
+            type="button"
+            class="tc-icon-btn tc-add-btn"
+            title="Add participant"
+            (click)="addParticipant()"
+          >
+            &#x1F465;
+          </button>
+        </div>
+      </div>
+
+      <!-- bottom -->
+      <footer class="tc-footer">
+        <button
+          type="submit"
+          class="tc-primary-btn"
+          [disabled]="f.invalid || isTitleInvalidForSave || isSaving || !participants.length"
+        >
+          {{ isSaving ? 'Saving…' : 'Save' }}
+        </button>
+      </footer>
+
+    </form>
+  </div>
+</div>

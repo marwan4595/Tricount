@@ -1,3 +1,5 @@
+import { UserDto } from "./user.models";
+
 export interface RepartitionDto {
   user: number;
   weight: number;
@@ -13,13 +15,6 @@ export interface OperationDto {
   repartitions: RepartitionDto[];
 }
 
-export interface ParticipantDto {
-  id: number;
-  email: string;
-  full_name: string;
-  iban: string | null;
-  role: string;
-}
 
 export interface TricountDto {
   id: number;
@@ -27,7 +22,7 @@ export interface TricountDto {
   description: string | null;
   created_at: string;
   creator: number;
-  participants: ParticipantDto[];
+  participants: UserDto[];
   operations: OperationDto[];
 }
 
