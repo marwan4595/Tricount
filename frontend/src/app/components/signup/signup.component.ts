@@ -42,4 +42,19 @@ export class SignupComponent {
     this.emailStatus = 'idle';
   }
 
+  checkFullName(){
+    const name = this.fullName.trim();
+    if(name.length <3){
+      this.fullNameStatus='idle';
+      return;
+    }
+
+    this.fullName = 'checking';
+    this.usersService.checkFullNameAvailable(name, 0).subscribe({
+      next : (nameAvailable) => {
+        this.fullNameStatus = nameAvailable ? 'available' : 'taken'
+      }, error :()=>{this.fullNameStatus = 'error'}
+    })
+  }
+  
 }
