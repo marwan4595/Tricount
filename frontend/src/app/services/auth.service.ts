@@ -68,7 +68,7 @@ export class AuthService {
 
   signup(email: string, password: string, full_name: string, iban?: string | null){
     return this.http.post<void>(`${this.apiUrl}/rpc/signup`,{
-      email,password,full_name, iban: iban ?? null
+      email,password,full_name, iban: iban ?? null,
     })
   }
 
