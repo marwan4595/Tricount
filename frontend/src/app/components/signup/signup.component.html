@@ -1,1 +1,68 @@
-<p>signup works!</p>
+<div class="tricount-page">
+<div class="phone-frame">
+    <div class="signup-header">
+      <span>Signup</span>
+    </div>
+
+    <form (ngSubmit)="submit()" #f="ngForm">
+
+        <div>
+            <label>Full name</label><br/>
+            <input name="fullName" [(ngModel)]="fullName" (ngModelChange)="onFullNameInput()" (blur)="checkFullName()"
+                required minlength="3"/>
+
+            <small *ngIf="fullNameStatus === 'checking'">Checking name...</small>
+            <small *ngIf="fullNameStatus === 'available'">✅ Name available</small>
+            <small *ngIf="fullNameStatus === 'taken'">❌ Name already used</small>
+            <small *ngIf="fullNameStatus === 'error'">⚠️ Error while checking</small>
+        </div>
+
+        <hr />
+
+        <div>
+            <label>Email</label><br/>
+            <input type="email" name="email" [(ngModel)]="email" (ngModelChange)="onEmailInput()" (blur)="checkEmail()"
+                required email/>
+
+            <small *ngIf="emailStatus === 'checking'">Checking email...</small>
+            <small *ngIf="emailStatus === 'available'">✅ Email available</small>
+            <small *ngIf="emailStatus === 'taken'">❌ Email already used</small>
+            <small *ngIf="emailStatus === 'error'">⚠️ Error while checking</small>
+        </div>
+
+        <hr />
+
+        <div>
+            <label>Password</label><br/>
+            <input type="password" name="password" [(ngModel)]="password" required minlength="3"/>
+        </div>
+
+        <div>
+            <label>Confirm password</label><br />
+            <input type="password" name="confirmPassword" [(ngModel)]="confirmPassword" required/>
+
+            <small *ngIf="confirmPassword && !passwordsMatch">
+                ❌ Passwords do not match
+            </small>
+        </div>
+
+        <hr />
+
+        <div>
+            <label>IBAN (optional)</label><br />
+            <input name="iban" [(ngModel)]="iban" placeholder="BE12 3456 7890 1234"/>
+        </div>
+
+        <br />
+
+        <button type="submit" [disabled]="isLoading">
+            {{isLoading ? 'Creating...' : 'Create account'}}
+        </button>
+
+        <p *ngIf="errorMessage" style="color: red;">
+            {{errorMessage}}
+        </p>
+
+    </form>
+
+</div></div>

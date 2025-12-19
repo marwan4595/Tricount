@@ -5,6 +5,7 @@ import { Router, RouterLink } from '@angular/router';
 import { AuthService } from 'src/app/services/auth.service';
 import { UsersService } from 'src/app/services/users.service';
 
+
 type Status = 'idle' | 'checking' | 'available' | 'taken' | 'error';
 
 @Component({
@@ -63,11 +64,44 @@ export class SignupComponent {
       this.emailStatus = 'idle';
     }
 
-    this.email = 'checking';
+    this.emailStatus = 'checking';
     this.usersService.checkEmailAvailable(mail, 0).subscribe({
       next : (emailAvailable)=>{
         this.emailStatus = emailAvailable ? 'available' : 'taken'
       }, error : ()=>{this.emailStatus = 'error'}
     })
+  }
+
+  passwordsMatch(): boolean{
+    return this.password.length > 0 && this.password === this.confirmPassword;
+  }
+
+  submit(){
+    this.errorMessage = null;
+    if(this.emailStatus !== 'available' && this.fullNameStatus !== 'available'){
+      this.errorMessage = "Email or Full Name already used";
+      return;
+    }
+
+    if(!this.passwordsMatch()){
+      this.errorMessage = "The passwords do not match";
+      return;
+    }
+    this.isLoading = true;
+
+    this.authservice.signup(this.email.trim(),this.password, this.fullName.trim(),this.iban.trim()||null)
+    .subscribe({
+      next: ()=> {
+      this.isLoading = false;
+      this.router.navigate(['/login']);
+    },
+      error: ()=>{
+        this.isLoading = false;
+        this.errorMessage = "Error during the account creation";
+      }
+
+    })
+
+
   }
 }
