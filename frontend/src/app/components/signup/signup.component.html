@@ -9,7 +9,7 @@
             <div>
                 <label>Full name</label><br />
                 <input name="fullName" [(ngModel)]="fullName" (ngModelChange)="onFullNameInput()"
-                    (blur)="checkFullName()" required minlength="3" #fullNameCtrl="ngModel" />
+                    (input)="checkFullName()" required minlength="3" #fullNameCtrl="ngModel" />
 
                 <div *ngIf="fullNameCtrl.invalid && fullNameCtrl.touched">
                     <small *ngIf="fullNameCtrl.errors?.['required']">Full name is required</small>
@@ -26,7 +26,7 @@
             <div>
                 <label>Email</label><br />
                 <input type="email" name="email" [(ngModel)]="email" (ngModelChange)="onEmailInput()"
-                    (blur)="checkEmail()" required email #emailCtrl="ngModel" />
+                    (input)="checkEmail()" required email #emailCtrl="ngModel" />
 
                 <div *ngIf="emailCtrl.invalid && emailCtrl.touched">
                     <small *ngIf="emailCtrl.errors?.['required']">Email is required</small>
@@ -64,9 +64,9 @@
 
             <div>
                 <label>IBAN (optional)</label><br />
-                <input name="iban" [(ngModel)]="iban" pattern="^BE\d{2}\s?\d{4}\s?\d{4}\s?\d{4}$" #ibanCtrl="ngModel" />
+                <input name="iban" [(ngModel)]="iban" pattern="^BE[0-9]{2} [0-9]{4} [0-9]{4} [0-9]{4}$" #ibanCtrl="ngModel" />
                 <div *ngIf="ibanCtrl.invalid && ibanCtrl.touched">
-                    <small *ngIf="ibanCtrl.errors?.['pattern']">Invalid IBAN format</small>
+                    <small *ngIf="ibanCtrl.errors?.['pattern']">Invalid IBAN (format: BE12 3456 7890 1234)</small>
                 </div>
             </div>
 
