@@ -15,6 +15,10 @@
                     <small *ngIf="fullNameCtrl.errors?.['required']">Full name is required</small>
                     <small *ngIf="fullNameCtrl.errors?.['minlength']">Min 3 characters</small>
                 </div>
+                <small *ngIf="fullNameStatus === 'checking'">Checking name</small>
+                <small *ngIf="fullNameStatus === 'available'">Name available</small>
+                <small *ngIf="fullNameStatus === 'taken'">Name already used</small>
+                <small *ngIf="fullNameStatus === 'error'">Error while checking</small>
             </div>
 
             <hr />
@@ -28,28 +32,32 @@
                     <small *ngIf="emailCtrl.errors?.['required']">Email is required</small>
                     <small *ngIf="emailCtrl.errors?.['email']">Invalid email format</small>
                 </div>
-                <small *ngIf="emailStatus === 'checking'">Checking email...</small>
+                <small *ngIf="emailStatus === 'checking'">Checking email</small>
                 <small *ngIf="emailStatus === 'taken'">Email already used</small>
                 <small *ngIf="emailStatus === 'available'">Email available</small>
-
-
+                <small *ngIf="emailStatus === 'error'">Error while checking</small>
             </div>
 
             <hr />
 
             <div>
                 <label>Password</label><br />
-                <input type="password" name="password" [(ngModel)]="password" required minlength="3" />
-            </div>
-
-            <div>
-                <label>Confirm password</label><br />
                 <input type="password" name="password" [(ngModel)]="password" required minlength="3"
                     #pwdCtrl="ngModel" />
                 <div *ngIf="pwdCtrl.invalid && pwdCtrl.touched">
                     <small *ngIf="pwdCtrl.errors?.['required']">Password is required</small>
                     <small *ngIf="pwdCtrl.errors?.['minlength']">Password too short</small>
                 </div>
+            </div>
+
+            <div>
+                <label>Confirm password</label><br />
+                <input type="password" name="confirmPassword" [(ngModel)]="confirmPassword" required
+                    #confirmCtrl="ngModel" />
+                <div *ngIf="confirmCtrl.invalid && confirmCtrl.touched">
+                    <small *ngIf="confirmCtrl.errors?.['required']">Confirmation is required</small>
+                </div>
+                <small *ngIf="confirmPassword && !passwordsMatch">Passwords do not match</small>
             </div>
 
             <hr />
