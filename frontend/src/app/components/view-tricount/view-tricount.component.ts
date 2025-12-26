@@ -18,7 +18,8 @@ export class ViewTricountComponent implements OnInit, OnDestroy {
   sortedOperations: OperationDto[] = [];
   isLoading = true;
   userId: number | null = null;
-
+  canDelete = false;
+  showDeleteConfirm = false;
   private tricountId!: number;
   private sub?: Subscription;
 
@@ -44,6 +45,7 @@ export class ViewTricountComponent implements OnInit, OnDestroy {
       const tc = list.find(t => t.id === this.tricountId);
       if (tc) {
         this.setTricount(tc);
+        this.canDeleteTricount();
         this.isLoading = false;
       }
     });
@@ -124,6 +126,37 @@ export class ViewTricountComponent implements OnInit, OnDestroy {
     return u ? u.full_name : 'Unknown';
   }
 
+  openDeleteConfirm() {
+    this.showDeleteConfirm = true;
+  }
+
+  closeDeleteConfirm() {
+    this.showDeleteConfirm = false;
+  }
+
+  canDeleteTricount(){
+    const user = this.authService.getUserId();
+    if(!user || !this.tricount){
+      this.canDelete = false;
+      return;
+    }
+    const isAdmin = this.authService.getUserRole() === 'admin';
+    const isOwner = this.tricount?.creator === user;
+    this.canDelete = isAdmin || isOwner;
+  }
+
+  confirmDelete(){
+    if(!this.tricount){
+      return;
+    }
+
+    this.showDeleteConfirm = false;
+    this.tricountsService.deleteTricount(this.tricountId).subscribe({
+      next: ()=> this.router.navigate(['/tricounts']),
+      error:()=> alert('Delete Failed'),
+    });
+  }
+
   goToEditOperation(op: OperationDto) {
     this.router.navigate(['/operation', op.id]);
   }
@@ -141,7 +174,7 @@ export class ViewTricountComponent implements OnInit, OnDestroy {
   }
 
   get isAlone(): boolean {
-    if(!this.tricount || this.userId == null) return false;
+    if (!this.tricount || this.userId == null) return false;
 
     // voir si je suis le seul participant 
     return this.tricount.participants.length === 1 && this.tricount.participants[0].id === this.userId;

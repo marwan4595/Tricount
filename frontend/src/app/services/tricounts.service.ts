@@ -43,7 +43,7 @@ export class TricountsService {
     }
 
     //verifie si un titre est disponible pour un tricount
-    checkTricountTitleAvailable(title: string, tricountId: number | 0 ): Observable<boolean> {
+    checkTricountTitleAvailable(title: string, tricountId: number | 0): Observable<boolean> {
 
         const body = {
             title: title,
@@ -73,5 +73,10 @@ export class TricountsService {
                 })
             );
     }
+
+    deleteTricount(id: number) {
+        return this.http.post<void>('/rpc/delete_tricount', { tricount_id: id });
+    }
+
 
 }

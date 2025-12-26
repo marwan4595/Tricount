@@ -66,5 +66,10 @@ export class AuthService {
     return decoded ? String(decoded.email) : null;
   }
 
+  getUserRole(): string | null {
+    const decoded = this.decodeToken();
+    return decoded ? String(decoded.role) : null;
+  }
+
 
 }
