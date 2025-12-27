@@ -1,1 +1,86 @@
-<p>signup works!</p>
+<div class="tricount-page">
+    <div class="phone-frame">
+        <div class="signup-header">
+            <span>Signup</span>
+        </div>
+
+        <form class="signup-form" (ngSubmit)="submit()" #f="ngForm" novalidate>
+
+            <div class="field">
+                <label>Full name</label>
+                <input name="fullName" [(ngModel)]="fullName" (ngModelChange)="onFullNameInput()"
+                    (input)="checkFullName()" required minlength="3" #fullNameCtrl="ngModel" />
+
+                <div class="error" *ngIf="fullNameCtrl.invalid && fullNameCtrl.touched">
+                    <small *ngIf="fullNameCtrl.errors?.['required']">Full name is required</small>
+                    <small *ngIf="fullNameCtrl.errors?.['minlength']">Min 3 characters</small>
+                </div>
+                <small class="hint" *ngIf="fullNameStatus === 'checking'">Checking name</small>
+                <small class="hint" *ngIf="fullNameStatus === 'available'">Name available</small>
+                <small class="hint" *ngIf="fullNameStatus === 'taken'">Name already used</small>
+                <small class="hint" *ngIf="fullNameStatus === 'error'">Error while checking</small>
+            </div>
+
+            
+
+            <div class="field">
+                <label>Email</label>
+                <input type="email" name="email" [(ngModel)]="email" (ngModelChange)="onEmailInput()"
+                    (input)="checkEmail()" required email #emailCtrl="ngModel" />
+
+                <div class="error" *ngIf="emailCtrl.invalid && emailCtrl.touched">
+                    <small *ngIf="emailCtrl.errors?.['required']">Email is required</small>
+                    <small *ngIf="emailCtrl.errors?.['email']">Invalid email format</small>
+                </div >
+                <small class="hint" *ngIf="emailStatus === 'checking'">Checking email</small>
+                <small class="hint" *ngIf="emailStatus === 'taken'">Email already used</small>
+                <small class="hint" *ngIf="emailStatus === 'available'">Email available</small>
+                <small class="hint"*ngIf="emailStatus === 'error'">Error while checking</small>
+            </div>
+
+        
+
+            <div class="field">
+                <label>Password</label>
+                <input type="password" name="password" [(ngModel)]="password" required minlength="3"
+                    #pwdCtrl="ngModel" />
+                <div class="error" *ngIf="pwdCtrl.invalid && pwdCtrl.touched">
+                    <small *ngIf="pwdCtrl.errors?.['required']">Password is required</small>
+                    <small *ngIf="pwdCtrl.errors?.['minlength']">Password too short</small>
+                </div>
+            </div>
+
+            <div class="field">
+                <label>Confirm password</label>
+                <input type="password" name="confirmPassword" [(ngModel)]="confirmPassword" required
+                    #confirmCtrl="ngModel" />
+                <div class="error" *ngIf="confirmCtrl.invalid && confirmCtrl.touched">
+                    <small *ngIf="confirmCtrl.errors?.['required']">Confirmation is required</small>
+                </div>
+                <small class="hint" *ngIf="confirmPassword && !passwordsMatch">Passwords do not match</small>
+            </div>
+
+
+            <div class="field">
+                <label>IBAN (optional)</label>
+                <input name="iban" [(ngModel)]="iban" pattern="^BE[0-9]{2} [0-9]{4} [0-9]{4} [0-9]{4}$" #ibanCtrl="ngModel" />
+                <div class="error" *ngIf="ibanCtrl.invalid && ibanCtrl.touched">
+                    <small class="hint" *ngIf="ibanCtrl.errors?.['pattern']">Invalid IBAN (format: BE12 3456 7890 1234)</small>
+                </div>
+            </div>
+
+
+            <button class="btn" type="submit"
+                [disabled]="isLoading || !f.valid || !passwordsMatch || emailStatus !== 'available' || fullNameStatus !== 'available'">
+                {{ isLoading ? 'Creating...' : 'Create account' }}
+            </button>
+
+
+            <p *ngIf="errorMessage" style="color: red;">
+                {{errorMessage}}
+            </p>
+
+        </form>
+
+    </div>
+</div>

@@ -19,4 +19,19 @@ export class UsersService {
     }
     return this._allUsers$;
   }
+
+  checkEmailAvailable(email: string, userId = 0): Observable<boolean> {
+    return this.http.post<boolean>('/rpc/check_email_available', {
+      email, user_id: userId
+    });
+  }
+
+  checkFullNameAvailable(fullName: string, userId = 0): Observable<boolean>{
+    return this.http.post<boolean>('/rpc/check_full_name_available',{
+      full_name: fullName,user_id: userId
+    })
+
+  }
+
+
 }
