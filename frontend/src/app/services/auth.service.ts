@@ -71,5 +71,10 @@ export class AuthService {
       email,password,full_name, iban: iban ?? null,
     })
   }
+  getUserRole(): string | null {
+    const decoded = this.decodeToken();
+    return decoded ? String(decoded.role) : null;
+  }
+
 
 }

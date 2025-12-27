@@ -6,7 +6,8 @@
       <div class="header-actions">
         <button class="icon-btn" (click)="refresh()">⟳</button>
         <button class="icon-btn" (click)="goToEditTricount()">✎</button>
-        <button class="icon-btn">🗑</button>
+        <button class="icon-btn" *ngIf="canDelete" (click)="openDeleteConfirm()">🗑</button>
+
       </div>
     </div>
 
@@ -79,6 +80,18 @@
         <div class="footer-value">
           {{ totalExpenses}} €
         </div>
+
+        <div class="confirm-backdrop" *ngIf="showDeleteConfirm" (click)="closeDeleteConfirm()"></div>
+
+        <div class="confirm-dialog" *ngIf="showDeleteConfirm">
+          <h3>Confirm deletion</h3>
+          <p>Do you really want to delete this tricount?</p>
+          <div class="actions">
+            <button (click)="confirmDelete()">Yes</button>
+            <button (click)="closeDeleteConfirm()">No</button>
+          </div>
+        </div>
+
       </div>
     </div>
   </div>

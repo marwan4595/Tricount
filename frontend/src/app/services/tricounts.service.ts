@@ -22,7 +22,7 @@ export class TricountsService {
 
     //chargement bloquant
     loadMyTricountsBlocking(): Observable<TricountDto[]> {
-        return this.http.get<TricountDto[]>(`${this.apiUrl}/rpc/get_my_tricounts`)
+        return this.http.get<TricountDto[]>('/rpc/get_my_tricounts')
             .pipe( // pipe permet de transformer ou intercepter les données avant qu’elles arrivent à celui qui fera subscribe()
                 tap(list => { // tap permet apres reception de la reponse serveur d'executer certaines action 
                     this._tricounts = list; // comme ici mettre à jour le cache local
@@ -43,7 +43,7 @@ export class TricountsService {
     }
 
     //verifie si un titre est disponible pour un tricount
-    checkTricountTitleAvailable(title: string, tricountId: number | 0 ): Observable<boolean> {
+    checkTricountTitleAvailable(title: string, tricountId: number | 0): Observable<boolean> {
 
         const body = {
             title: title,
@@ -51,14 +51,14 @@ export class TricountsService {
         };
 
         return this.http
-            .post<boolean>(`${this.apiUrl}/rpc/check_tricount_title_available`, body);
+            .post<boolean>('/rpc/check_tricount_title_available', body);
     }
-
+    
 
     // save add et edit avec mise à jour optimiste du cache
     saveTricount(req: SaveTricountRequest): Observable<TricountDto> {
         return this.http
-            .post<TricountDto>(`${this.apiUrl}/rpc/save_tricount`, req)
+            .post<TricountDto>('/rpc/save_tricount', req)
             .pipe(
                 tap(saved => {
                     const index = this._tricounts.findIndex(t => t.id === saved.id);
@@ -74,4 +74,22 @@ export class TricountsService {
             );
     }
 
+    deleteTricountOptimistic(id: number): Observable<void> {
+        const before = [...this._tricounts]; //copie les tricounts
+        this._tricounts = this._tricounts.filter(t => t.id !== id) //remove du cache
+        this.tricountsSubject.next([...this._tricounts]); //notify
+
+        return this.http.post<void>('/rpc/delete_tricount', { tricount_id: id })
+        .pipe(
+            tap({
+                next:() =>{
+                    this.refreshFromBackend().subscribe();
+                },
+                error : () => {
+                    this._tricounts = before; //rollback
+                    this.tricountsSubject.next([...this._tricounts]);//notify
+                },
+            })
+        );
+    }
 }
