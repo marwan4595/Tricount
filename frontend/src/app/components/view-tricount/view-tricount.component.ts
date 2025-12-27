@@ -151,7 +151,7 @@ export class ViewTricountComponent implements OnInit, OnDestroy {
     }
 
     this.showDeleteConfirm = false;
-    this.tricountsService.deleteTricount(this.tricountId).subscribe({
+    this.tricountsService.deleteTricountOptimistic(this.tricountId).subscribe({
       next: ()=> this.router.navigate(['/tricounts']),
       error:()=> alert('Delete Failed'),
     });
