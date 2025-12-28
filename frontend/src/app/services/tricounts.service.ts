@@ -3,6 +3,7 @@ import { HttpClient } from '@angular/common/http';
 import { BehaviorSubject, Observable, tap, map } from 'rxjs';
 import { TricountDto, SaveTricountRequest } from '../models/tricounts.models';
 import { environment } from '../../environments/environment';
+import { TricountBalanceDto } from '../models/tricounts.models';
 
 
 @Injectable({
@@ -92,4 +93,12 @@ export class TricountsService {
             })
         );
     }
+
+    getTricountBalance(tricountId:number): Observable<TricountBalanceDto[]>{
+        return this.http.get<TricountBalanceDto[]>('/rpc/get_tricount_balance',{
+            params: {tricount_id: tricountId.toString() }
+        });
+            
+    }
+    
 }

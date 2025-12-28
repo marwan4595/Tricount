@@ -33,3 +33,11 @@ export interface SaveTricountRequest {
   participants: number[];    // tableau d'id utilisateurs
 }
 
+export interface TricountBalanceDto {
+  user: number;
+  paid: number;
+  due: number;
+  balance: number;
+}
+
+

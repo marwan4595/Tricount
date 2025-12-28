@@ -134,9 +134,9 @@ export class ViewTricountComponent implements OnInit, OnDestroy {
     this.showDeleteConfirm = false;
   }
 
-  canDeleteTricount(){
+  canDeleteTricount() {
     const user = this.authService.getUserId();
-    if(!user || !this.tricount){
+    if (!user || !this.tricount) {
       this.canDelete = false;
       return;
     }
@@ -145,15 +145,15 @@ export class ViewTricountComponent implements OnInit, OnDestroy {
     this.canDelete = isAdmin || isOwner;
   }
 
-  confirmDelete(){
-    if(!this.tricount){
+  confirmDelete() {
+    if (!this.tricount) {
       return;
     }
 
     this.showDeleteConfirm = false;
     this.tricountsService.deleteTricountOptimistic(this.tricountId).subscribe({
-      next: ()=> this.router.navigate(['/tricounts']),
-      error:()=> alert('Delete Failed'),
+      next: () => this.router.navigate(['/tricounts']),
+      error: () => alert('Delete Failed'),
     });
   }
 
@@ -167,6 +167,10 @@ export class ViewTricountComponent implements OnInit, OnDestroy {
 
   goToEditTricount() {
     this.router.navigate(['/tricounts', this.tricount?.id, 'edit']);
+  }
+  goToBalance(): void {
+    if (!this.hasOperations) return;
+    this.router.navigate(['/tricounts', this.tricountId, 'balance']);
   }
 
   get hasOperations(): boolean {
