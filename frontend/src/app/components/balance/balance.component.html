@@ -4,14 +4,17 @@
             <button class="icon-btn" (click)="goBack()">←</button>
             <span class="title">Balance</span>
             <div class="header-actions">
-                <button class="icon-btn" >⟳</button><!--(click)= "refresh()" -->
+                <button class="icon-btn" (click)="refresh()">⟳</button>
             </div>
         </div>
-        <div class="balance-list">
+        <div *ngIf="isLoading" class="loading">Loading...</div>
+        <div *ngIf="!isLoading" class="balance-list">
+
             <div class="balance-row" *ngFor="let i of [1, 2, 3, 4]">
                 <div class="name">PERSONNE {{ i }}</div>
                 <div class="amount">MONTANT €</div>
             </div>
+
         </div>
     </div>
 </div>
