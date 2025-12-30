@@ -39,9 +39,7 @@ export class BalanceComponent {
     const cached = this.tricountsService.getTricountFromCache(this.tricountId);
     if (cached) {
       this.buildNameMap(cached);
-      this.loadBalance
-      //remplir nom
-      //charger la balance
+      this.loadBalance();
       return;
     }
 
@@ -53,8 +51,6 @@ export class BalanceComponent {
         if (tc) {
           this.buildNameMap(tc);
           this.loadBalance();
-          //remplir nom
-          //charger la balance
         }
       },
       error: (err) => {

@@ -55,6 +55,7 @@
 .icon-btn:hover {
   background: rgba(255, 255, 255, 0.15);
 }
+
 .balance-list {
   display: flex;
   flex-direction: column;
@@ -72,5 +73,72 @@
   font-weight: 700;
 }
 
-.amount.pos {  }
-.amount.neg {  }
+.balance-list {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 18px 12px;
+}
+
+.balance-row {
+  display: flex;
+  align-items: center;
+  width: 100%;
+}
+
+.half {
+  width: 50%;
+  display: flex;
+  align-items: center;
+}
+
+.half.left {
+  justify-content: flex-end;
+}
+
+.half.right {
+  justify-content: flex-start;
+}
+
+.name {
+  font-size: 18px;
+}
+
+.name.right {
+  padding-right: 12px;
+  text-align: right;
+}
+
+.name.left {
+  padding-left: 12px;
+  text-align: left;
+}
+
+.bar {
+  height: 32px;
+  border-radius: 4px;
+  display: flex;
+  align-items: center;
+  font-weight: 700;
+}
+
+.bar.neg {
+  background: #f28b82;
+  justify-content: flex-end;
+  padding-right: 10px;
+}
+
+.bar.pos {
+  background: #81c784;
+  justify-content: flex-start;
+  padding-left: 10px;
+}
+
+.zero {
+  padding-left: 12px;
+  font-weight: 700;
+}
+
+.amount.pos {}
+
+.amount.neg {}
