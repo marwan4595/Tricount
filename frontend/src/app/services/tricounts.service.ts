@@ -4,6 +4,7 @@ import { BehaviorSubject, Observable, tap, map } from 'rxjs';
 import { TricountDto, SaveTricountRequest } from '../models/tricounts.models';
 import { environment } from '../../environments/environment';
 import { TricountBalanceDto } from '../models/tricounts.models';
+import { of } from 'rxjs';
 
 
 @Injectable({
@@ -13,8 +14,10 @@ export class TricountsService {
 
     private readonly apiUrl = environment.apiUrl;
 
-    //cache locale
+    //cache locale tricount
     private _tricounts: TricountDto[] = [];
+    //cache locale balance
+    private _balances = new Map<number, TricountBalanceDto[]>();
 
     private tricountsSubject = new BehaviorSubject<TricountDto[]>([]); // reservoir de données reactives vide
     tricounts$ = this.tricountsSubject.asObservable();
@@ -54,7 +57,7 @@ export class TricountsService {
         return this.http
             .post<boolean>('/rpc/check_tricount_title_available', body);
     }
-    
+
 
     // save add et edit avec mise à jour optimiste du cache
     saveTricount(req: SaveTricountRequest): Observable<TricountDto> {
@@ -81,23 +84,42 @@ export class TricountsService {
         this.tricountsSubject.next([...this._tricounts]); //notify
 
         return this.http.post<void>('/rpc/delete_tricount', { tricount_id: id })
-        .pipe(
-            tap({
-                next:() =>{
-                    this.refreshFromBackend().subscribe();
-                },
-                error : () => {
-                    this._tricounts = before; //rollback
-                    this.tricountsSubject.next([...this._tricounts]);//notify
-                },
-            })
+            .pipe(
+                tap({
+                    next: () => {
+                        this.refreshFromBackend().subscribe();
+                    },
+                    error: () => {
+                        this._tricounts = before; //rollback
+                        this.tricountsSubject.next([...this._tricounts]);//notify
+                    },
+                })
+            );
+    }
+
+    getTricountBalance(tricountId: number): Observable<TricountBalanceDto[]> {
+        return this.http.get<TricountBalanceDto[]>('/rpc/get_tricount_balance', {
+            params: { tricount_id: tricountId.toString() }
+        });
+    }
+
+    getBalanceFromCache(tricountId: number): TricountBalanceDto[] | undefined {
+        return this._balances.get(tricountId);
+    }
+
+    invalidateBalance(tricountId: number): void {
+        this._balances.delete(tricountId);
+    }
+
+    loadTricountBalance(tricountId: number, force = false): Observable<boolean> {
+        if (!force && this._balances.has(tricountId)) {
+            return of(false); // utilisé depuis cache
+        }
+
+        return this.getTricountBalance(tricountId).pipe(
+            tap(balance => this._balances.set(tricountId, balance)),
+            map(() => true)
         );
     }
 
-    getTricountBalance(tricountId:number): Observable<TricountBalanceDto[]>{
-        return this.http.get<TricountBalanceDto[]>('/rpc/get_tricount_balance',{
-            params: {tricount_id: tricountId.toString() }
-        });   
-    }
-    
 }
