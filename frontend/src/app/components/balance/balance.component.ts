@@ -38,6 +38,8 @@ export class BalanceComponent {
   private ensureNamesThenLoad(): void {
     const cached = this.tricountsService.getTricountFromCache(this.tricountId);
     if (cached) {
+      this.buildNameMap(cached);
+      this.loadBalance
       //remplir nom
       //charger la balance
       return;
@@ -49,6 +51,8 @@ export class BalanceComponent {
       next: () => {
         const tc = this.tricountsService.getTricountFromCache(this.tricountId);
         if (tc) {
+          this.buildNameMap(tc);
+          this.loadBalance();
           //remplir nom
           //charger la balance
         }
@@ -61,7 +65,7 @@ export class BalanceComponent {
     );
 
   }
-  
+
   refresh(): void {
     this.ensureNamesThenLoad();
   }
@@ -74,4 +78,37 @@ export class BalanceComponent {
     }
     this.ensureNamesThenLoad();
   }
+
+  private buildNameMap(tc: TricountDto): void {
+    this.nameById = new Map(tc.participants.map(p => [p.id, p.full_name]));
+  }
+
+  private loadBalance(): void {
+    this.isLoading = true;
+
+    this.tricountsService.getTricountBalance(this.tricountId).subscribe({
+      next: (list: TricountBalanceDto[]) => {
+        const maxAbs = Math.max(0, ...list.map(x => Math.abs(x.balance)));
+
+        this.rows = list
+          .map(x => {
+            const bal = Math.round(x.balance * 100) / 100;
+            const ratio = maxAbs === 0 ? 0 : Math.abs(bal) / maxAbs;
+            return {
+              name: this.nameById.get(x.user) ?? `User #${x.user}`,
+              balance: bal,
+              widthPct: ratio * 100, // % de la demicolonne
+            };
+          })
+          .sort((a, b) => a.name.localeCompare(b.name, 'fr', { sensitivity: 'base' }));
+
+        this.isLoading = false;
+      },
+      error: (err) => {
+        console.error(err);
+        this.isLoading = false;
+      },
+    });
+  }
+
 }
