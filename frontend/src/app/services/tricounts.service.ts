@@ -4,7 +4,6 @@ import { BehaviorSubject, Observable, tap, map } from 'rxjs';
 import { TricountDto, SaveTricountRequest } from '../models/tricounts.models';
 import { environment } from '../../environments/environment';
 import { TricountBalanceDto } from '../models/tricounts.models';
-import { of } from 'rxjs';
 
 
 @Injectable({
@@ -113,12 +112,15 @@ export class TricountsService {
 
     loadTricountBalance(tricountId: number, force = false): Observable<boolean> {
         if (!force && this._balances.has(tricountId)) {
-            return of(false); // utilisé depuis cache
+            return new Observable<boolean>((sub) => {
+                sub.next(false);   // pas de backend
+                sub.complete();
+            });
         }
 
         return this.getTricountBalance(tricountId).pipe(
             tap(balance => this._balances.set(tricountId, balance)),
-            map(() => true)
+            map(() => true) // backend
         );
     }
 
