@@ -35,75 +35,94 @@ export class BalanceComponent {
     this.router.navigate(['/tricounts']);
   }
 
-  private ensureNamesThenLoad(): void {
-    const cached = this.tricountsService.getTricountFromCache(this.tricountId);
-    if (cached) {
-      this.buildNameMap(cached);
-      this.loadBalance();
-      return;
-    }
+  /**
+   * Transforme la liste de balance recu du backend
+   * -associe userid au nom via la map nameId
+   * -arrondie le solde
+   * -calcul la largeur de la barre pour le html
+   * -trie par ordre alphabétique
+   * @param list Liste des soldes par participant
+   */
+  private applyBalance(list: TricountBalanceDto[]): void {
+    const maxAbs = Math.max(0, ...list.map(x => Math.abs(x.balance)));//plus gros montant pour largeur barre
 
-    //acces direct , F5, acces via click molette
-    this.isLoading = true;
-    this.tricountsService.refreshFromBackend().subscribe({
-      next: () => {
-        const tc = this.tricountsService.getTricountFromCache(this.tricountId);
-        if (tc) {
-          this.buildNameMap(tc);
-          this.loadBalance();
-        }
-      },
-      error: (err) => {
-        console.error(err);
-        this.isLoading = false;
-      },
-    }
-    );
-
-  }
-
-  refresh(): void {
-    this.ensureNamesThenLoad();
+    this.rows = list
+      .map(x => {
+        const abs = Math.abs(x.balance);
+        const widthPct = maxAbs === 0 ? 0 : (abs / maxAbs) * 100; // % de la demi-colonne
+        return {
+          name: this.nameById.get(x.user) ?? `User #${x.user}`,
+          balance: x.balance,
+          widthPct
+        };
+      })
+      .sort((a, b) => a.name.localeCompare(b.name, 'fr', { sensitivity: 'base' }));
   }
 
   ngOnInit(): void {
     this.tricountId = Number(this.route.snapshot.paramMap.get('id'));
-    if (!this.tricountId) {
-      this.router.navigate(['/tricounts'])
+
+    const cachedTc = this.tricountsService.getTricountFromCache(this.tricountId);
+    if (cachedTc) {
+      this.buildNameMap(cachedTc);
+      this.loadBalanceOptimistic();
       return;
     }
-    this.ensureNamesThenLoad();
+
+    this.isLoading = true;
+    this.tricountsService.refreshFromBackend().subscribe({
+      next: () => {
+        const tc = this.tricountsService.getTricountFromCache(this.tricountId);
+        if (tc) this.buildNameMap(tc);
+        this.loadBalanceOptimistic();
+      },
+      error: (err) => {
+        console.error(err);
+        this.isLoading = false;
+      }
+    });
   }
+
+  refresh(): void {
+    this.isLoading = true;
+    this.tricountsService.loadTricountBalance(this.tricountId, true).subscribe({
+      next: () => {
+        const fresh = this.tricountsService.getBalanceFromCache(this.tricountId);
+        if (fresh) this.applyBalance(fresh);
+        this.isLoading = false;
+      },
+      error: (err) => {
+        console.error(err);
+        this.isLoading = false;
+      }
+    });
+  }
+
 
   private buildNameMap(tc: TricountDto): void {
     this.nameById = new Map(tc.participants.map(p => [p.id, p.full_name]));
   }
 
-  private loadBalance(): void {
+  private loadBalanceOptimistic(): void {
+    const cached = this.tricountsService.getBalanceFromCache(this.tricountId);
+    if (cached) {
+      this.applyBalance(cached);
+      this.isLoading = false;
+    }
+
     this.isLoading = true;
-
-    this.tricountsService.getTricountBalance(this.tricountId).subscribe({
-      next: (list: TricountBalanceDto[]) => {
-        const maxAbs = Math.max(0, ...list.map(x => Math.abs(x.balance)));
-
-        this.rows = list
-          .map(x => {
-            const bal = Math.round(x.balance * 100) / 100;
-            const ratio = maxAbs === 0 ? 0 : Math.abs(bal) / maxAbs;
-            return {
-              name: this.nameById.get(x.user) ?? `User #${x.user}`,
-              balance: bal,
-              widthPct: ratio * 100, // % de la demicolonne
-            };
-          })
-          .sort((a, b) => a.name.localeCompare(b.name, 'fr', { sensitivity: 'base' }));
-
+    this.tricountsService.loadTricountBalance(this.tricountId).subscribe({
+      next: (loaded) => {
+        if (loaded) {
+          const fresh = this.tricountsService.getBalanceFromCache(this.tricountId);
+          if (fresh) this.applyBalance(fresh);
+        }
         this.isLoading = false;
       },
       error: (err) => {
         console.error(err);
         this.isLoading = false;
-      },
+      }
     });
   }
 
