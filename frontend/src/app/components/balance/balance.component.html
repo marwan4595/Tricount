@@ -1,0 +1,45 @@
+<div class="tricount-page">
+    <div class="phone-frame">
+        <div class="header">
+            <button class="icon-btn" (click)="goBack()">←</button>
+            <span class="title">Balance</span>
+            <div class="header-actions">
+                <button class="icon-btn" (click)="refresh()">⟳</button>
+            </div>
+        </div>
+
+        <div *ngIf="isLoading" class="loading">Loading...</div>
+        
+        <div *ngIf="!isLoading" class="balance-list">
+
+            <div class="balance-row" *ngFor="let r of rows">
+                <!-- moitié gauche (50%) -->
+                <div class="half left">
+                    <!-- si positif ou 0: nom à gauche du centre -->
+                    <div class="name right" *ngIf="r.balance >= 0">{{ r.name }}</div>
+
+                    <!-- si négatif: barre rouge -->
+                    <div class="bar neg" *ngIf="r.balance < 0" [style.width.%]="r.widthPct">
+                        {{ r.balance | number:'1.2-2' }} €
+                    </div>
+                </div>
+
+                <!-- moitié droite (50%) -->
+                <div class="half right">
+                    <!-- si négatif: nom à droite du centre -->
+                    <div class="name left" *ngIf="r.balance < 0">{{ r.name }}</div>
+
+                    <!-- si positif: barre verte -->
+                    <div class="bar pos" *ngIf="r.balance > 0" [style.width.%]="r.widthPct">
+                        {{ r.balance | number:'1.2-2' }} €
+                    </div>
+
+                    <!-- si 0: juste le montant -->
+                    <div class="zero" *ngIf="r.balance === 0">
+                        {{ r.balance | number:'1.2-2' }} €
+                    </div>
+                </div>
+
+            </div>
+        </div>
+    </div>

@@ -1,0 +1,144 @@
+.tricount-page {
+  min-height: 100vh;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  background: #f3f6fb;
+  font-family: system-ui, sans-serif;
+}
+
+.phone-frame {
+  position: relative;
+  width: 360px;
+  height: 640px;
+  max-width: 100%;
+  max-height: 100vh;
+  background: #f5f7fb;
+  border-radius: 8px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+  display: flex;
+  flex-direction: column;
+  overflow: auto;
+}
+
+
+.header {
+  display: flex;
+  align-items: center;
+  padding: 10px 8px;
+  background: #0d6efd;
+  color: #fff;
+}
+
+.title {
+  flex: 1;
+  text-align: center;
+  font-weight: 600;
+}
+
+.header-actions {
+  display: flex;
+  gap: 4px;
+}
+
+.icon-btn {
+  border: none;
+  background: transparent;
+  color: #fff;
+  font-size: 16px;
+  width: 28px;
+  height: 28px;
+  border-radius: 999px;
+  cursor: pointer;
+}
+
+.icon-btn:hover {
+  background: rgba(255, 255, 255, 0.15);
+}
+
+.balance-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 12px;
+}
+
+.balance-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.amount {
+  font-weight: 700;
+}
+
+.balance-list {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 18px 12px;
+}
+
+.balance-row {
+  display: flex;
+  align-items: center;
+  width: 100%;
+}
+
+.half {
+  width: 50%;
+  display: flex;
+  align-items: center;
+}
+
+.half.left {
+  justify-content: flex-end;
+}
+
+.half.right {
+  justify-content: flex-start;
+}
+
+.name {
+  font-size: 18px;
+}
+
+.name.right {
+  padding-right: 12px;
+  text-align: right;
+}
+
+.name.left {
+  padding-left: 12px;
+  text-align: left;
+}
+
+.bar {
+  height: 32px;
+  border-radius: 4px;
+  display: flex;
+  align-items: center;
+  font-weight: 700;
+}
+
+.bar.neg {
+  background: #f28b82;
+  justify-content: flex-end;
+  padding-right: 10px;
+}
+
+.bar.pos {
+  background: #81c784;
+  justify-content: flex-start;
+  padding-left: 10px;
+}
+
+.zero {
+  padding-left: 12px;
+  font-weight: 700;
+}
+
+.amount.pos {}
+
+.amount.neg {}
