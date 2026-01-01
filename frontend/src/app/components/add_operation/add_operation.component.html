@@ -1,0 +1,22 @@
+<div>
+    <h2>Add operation</h2>
+
+    <label>Title</label>
+    <input [(ngModel)]="title" />
+
+    <label>Amount</label>
+    <input type="number" [(ngModel)]="amount" />
+
+    <label>Date</label>
+    <input type="date" [(ngModel)]="operationDate" />
+
+    <label>Initiator</label>
+    <select [(ngModel)]="initiator">
+        <option *ngFor="let p of tricount?.participants" [value]="p.id">
+            {{ p.full_name }}
+        </option>
+    </select>
+
+    <button (click)="">Save</button>
+    <button (click)="">Cancel</button>
+</div>

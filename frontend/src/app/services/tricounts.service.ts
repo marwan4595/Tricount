@@ -4,6 +4,7 @@ import { BehaviorSubject, Observable, tap, map } from 'rxjs';
 import { TricountDto, SaveTricountRequest } from '../models/tricounts.models';
 import { environment } from '../../environments/environment';
 import { TricountBalanceDto } from '../models/tricounts.models';
+import { OperationDto, SaveOperationRequest } from '../models/tricounts.models';
 
 
 @Injectable({
@@ -123,5 +124,10 @@ export class TricountsService {
             map(() => true) // backend
         );
     }
+
+    saveOperation(req: SaveOperationRequest): Observable<OperationDto> {
+        return this.http.post<OperationDto>('/rpc/save_operation', req);
+    }
+
 
 }

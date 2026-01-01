@@ -7,6 +7,7 @@ import { ViewTricountComponent } from '../components/view-tricount/view-tricount
 import { AddTricountComponent } from '../components/add-tricount/add-tricount.component';
 import { EditTricountComponent } from '../components/edit-tricount/edit-tricount.component';
 import { BalanceComponent } from '../components/balance/balance.component';
+import { AddOperationComponent } from '../components/add_operation/add_operation.component';
 
 export const appRoutes: Routes = [
   { path: 'login', component: LoginComponent },
@@ -16,6 +17,7 @@ export const appRoutes: Routes = [
   { path: 'tricounts/:id', component: ViewTricountComponent },
   { path: 'tricounts/:id/edit', component: EditTricountComponent },
   { path: 'tricounts/:id/balance', component: BalanceComponent },
+  { path: 'tricounts/:id/add_operation', component: AddOperationComponent },
   { path: '', redirectTo: 'login', pathMatch: 'full' },
 ];
 

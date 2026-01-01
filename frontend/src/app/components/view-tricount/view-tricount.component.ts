@@ -162,8 +162,9 @@ export class ViewTricountComponent implements OnInit, OnDestroy {
   }
 
   goToAddOperation() {
-    this.router.navigate(['/operation', 0]);
-  }
+  this.router.navigate(['/tricounts', this.tricountId, 'add_operation']);
+}
+
 
   goToEditTricount() {
     this.router.navigate(['/tricounts', this.tricount?.id, 'edit']);
