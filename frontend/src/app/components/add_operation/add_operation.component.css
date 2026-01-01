@@ -1,0 +1,57 @@
+.add_operation-page {
+    min-height: 100vh;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    background: #f3f6fb;
+    font-family: system-ui, sans-serif;
+}
+
+.phone-frame {
+    position: relative;
+    width: 360px;
+    height: 640px;
+    max-width: 100%;
+    max-height: 100vh;
+    background: #f5f7fb;
+    border-radius: 8px;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+    display: flex;
+    flex-direction: column;
+    overflow: auto;
+}
+
+
+.header {
+    display: flex;
+    align-items: center;
+    padding: 10px 8px;
+    background: #0d6efd;
+    color: #fff;
+}
+
+.title {
+    flex: 1;
+    text-align: center;
+    font-weight: 600;
+}
+
+.header-actions {
+    display: flex;
+    gap: 4px;
+}
+
+.icon-btn {
+    border: none;
+    background: transparent;
+    color: #fff;
+    font-size: 16px;
+    width: 28px;
+    height: 28px;
+    border-radius: 999px;
+    cursor: pointer;
+}
+
+.icon-btn:hover {
+    background: rgba(255, 255, 255, 0.15);
+}
