@@ -56,13 +56,38 @@ export class AddOperationComponent {
         this.tricountsService.refreshFromBackend().subscribe({
             next: () => {
                 const tc = this.tricountsService.getTricountFromCache(this.tricountId);
-                if (tc){
+                if (tc) {
                     this.setTricount(tc);
-                } 
+                }
             },
             error: (err) => console.error(err)
         });
     }
 
+    save(): void {
+        if (!this.tricount) return;
+
+        const req: SaveOperationRequest = {
+            id: 0,
+            tricount_id: this.tricountId,
+            title: this.title.trim(),
+            amount: this.amount,
+            operation_date: this.operationDate,
+            initiator: this.initiator,
+            repartitions: this.tricount.participants.map(p => ({ user: p.id, weight: 1 }))
+        };
+
+        this.tricountsService.saveOperation(req).subscribe({
+            next: () => { // BESOIN D'UN REFRESH
+                this.router.navigate(['/tricounts', this.tricountId]);
+            },
+            error: (err) => console.error(err)
+        });
+    }
+
+
+    cancel(): void {
+        this.router.navigate(['/tricounts', this.tricountId]);
+    }
 
 }
