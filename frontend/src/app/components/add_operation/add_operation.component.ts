@@ -28,5 +28,41 @@ export class AddOperationComponent {
     operationDate = new Date().toISOString().slice(0, 10); // YYYY-MM-DD
     initiator = 0;
 
-    
+
+    private setTricount(tc: TricountDto): void {
+        this.tricount = tc;
+
+        const me = this.authService.getUserId();
+        if (me != null && tc.participants.some(p => p.id === me)) {
+            this.initiator = me;
+        } else {
+            this.initiator = tc.participants[0]?.id ?? 0;
+        }
+    }
+
+    ngOnInit(): void {
+        this.tricountId = Number(this.route.snapshot.paramMap.get('id')) || 0;
+        if (!this.tricountId) {
+            this.router.navigate(['/tricounts']);
+            return;
+        }
+
+        const cached = this.tricountsService.getTricountFromCache(this.tricountId);
+        if (cached) {
+            this.setTricount(cached);
+            return;
+        }
+
+        this.tricountsService.refreshFromBackend().subscribe({
+            next: () => {
+                const tc = this.tricountsService.getTricountFromCache(this.tricountId);
+                if (tc){
+                    this.setTricount(tc);
+                } 
+            },
+            error: (err) => console.error(err)
+        });
+    }
+
+
 }
