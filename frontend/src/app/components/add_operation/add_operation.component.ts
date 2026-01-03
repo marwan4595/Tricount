@@ -27,6 +27,8 @@ export class AddOperationComponent {
     amount = 0;
     operationDate = new Date().toISOString().slice(0, 10); // YYYY-MM-DD
     initiator = 0;
+    isSaving = false;
+    errorMessage = '';
 
 
     private setTricount(tc: TricountDto): void {
@@ -65,8 +67,17 @@ export class AddOperationComponent {
     }
 
     save(): void {
-        if (!this.tricount) return;
+        this.errorMessage = '';
 
+        const validationError = this.validate();
+        if (validationError) {
+            this.errorMessage = validationError;
+            return;
+        }
+
+        if (!this.tricount) {
+            return;
+        }
         const req: SaveOperationRequest = {
             id: 0,
             tricount_id: this.tricountId,
@@ -77,11 +88,18 @@ export class AddOperationComponent {
             repartitions: this.tricount.participants.map(p => ({ user: p.id, weight: 1 }))
         };
 
+        this.isSaving = true;
+
         this.tricountsService.saveOperation(req).subscribe({
-            next: () => { // BESOIN D'UN REFRESH
+            next: () => {
+                this.isSaving = false;
                 this.router.navigate(['/tricounts', this.tricountId]);
             },
-            error: (err) => console.error(err)
+            error: (err) => {
+                console.error(err);
+                this.isSaving = false;
+                this.errorMessage = 'Erreur lors de la sauvegarde';
+            }
         });
     }
 
@@ -89,5 +107,24 @@ export class AddOperationComponent {
     cancel(): void {
         this.router.navigate(['/tricounts', this.tricountId]);
     }
+
+    get canSave(): boolean {
+        return !!this.tricount
+            && this.title.trim().length > 0
+            && this.amount > 0
+            && !!this.operationDate
+            && this.initiator > 0
+            && !this.isSaving;
+    }
+
+    private validate(): string {
+        if (!this.tricount) return 'Tricount introuvable.';
+        if (this.title.trim().length === 0) return 'Le titre est obligatoire.';
+        if (!(this.amount > 0)) return 'Le montant doit être supérieur à 0.';
+        if (!this.operationDate) return 'La date est obligatoire.';
+        if (!(this.initiator > 0)) return 'Veuillez choisir un payeur.';
+        return '';
+    }
+
 
 }

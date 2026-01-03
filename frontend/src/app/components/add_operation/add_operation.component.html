@@ -26,9 +26,9 @@
                     {{ p.full_name }}
                 </option>
             </select>
-
-            <button (click)="save()">Save</button>
-            <button (click)="cancel()">Cancel</button>
+            <div *ngIf="errorMessage" class="error">{{ errorMessage }}</div>
+            <button (click)="save()" [disabled]="!canSave">Save</button>
+            <button (click)="cancel()" [disabled]="isSaving">Cancel</button>
         </div>
     </div>
 </div>
