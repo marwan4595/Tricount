@@ -1,34 +1,53 @@
 <div class="add_operation-page">
     <div class="phone-frame">
         <div class="header">
-            <button class="icon-btn">←</button>
+            <button class="icon-btn" (click)="cancel()">←</button>
             <span class="title">Add Operation</span>
             <div class="header-actions">
-                <button class="tc-header-icon">Save</button>
+                <button class="tc-header-icon" (click)="save()" [disabled]="!canSave">💾</button>
+
             </div>
         </div>
 
-        <div>
-            <h2>Add operation</h2>
+        <div class="form">
 
-            <label>Title</label>
-            <input [(ngModel)]="title" />
+            <div class="field" [class.invalid]="titleInvalid">
+                <label>Title (*)</label>
+                <input [(ngModel)]="title" />
+                <div class="error-text" *ngIf="titleInvalid">required</div>
+            </div>
 
-            <label>Amount</label>
-            <input type="number" [(ngModel)]="amount" />
+            <div class="field" [class.invalid]="amountInvalid">
+                <label>Amount (*)</label>
+                <div class="amount-input">
+                    <span class="eur">€</span>
+                    <input type="number" step="0.01" [(ngModel)]="amount" />
+                </div>
+                <div class="error-text" *ngIf="submitted && (amount == null)">required</div>
+                <div class="error-text" *ngIf="submitted && (amount != null) && amount < 0.01">minimum 0.01 €</div>
+            </div>
 
-            <label>Date</label>
-            <input type="date" [(ngModel)]="operationDate" />
+            <div class="field" [class.invalid]="dateInvalid">
+                <label>Operation Date (*)</label>
+                <input type="date" [(ngModel)]="operationDate" />
+                <div class="error-text" *ngIf="dateInvalid">may not be before the tricount creation date</div>
+            </div>
 
-            <label>Initiator</label>
-            <select [(ngModel)]="initiator">
-                <option *ngFor="let p of tricount?.participants" [value]="p.id">
-                    {{ p.full_name }}
-                </option>
-            </select>
+            <div class="field">
+                <label>Paid by (*)</label>
+                <select [(ngModel)]="initiator">
+                    <option *ngFor="let p of participantsSorted" [ngValue]="p.id">
+                        {{ p.full_name }}
+                    </option>
+                </select>
+            </div>
+
+            <div class="section-title">From whom?</div>
+            <div class="error-text" *ngIf="fromWhomInvalid">At least one participant must be selected.</div>
+
             <div *ngIf="errorMessage" class="error">{{ errorMessage }}</div>
-            <button (click)="save()" [disabled]="!canSave">Save</button>
-            <button (click)="cancel()" [disabled]="isSaving">Cancel</button>
+
         </div>
+
     </div>
 </div>

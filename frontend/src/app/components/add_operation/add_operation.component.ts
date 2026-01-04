@@ -35,7 +35,7 @@ export class AddOperationComponent {
     operationDate = new Date().toISOString().slice(0, 10); // YYYY-MM-DD
     initiator = 0;
 
-    submitted = false;
+    fromWhomTouched = false;
     errorMessage = '';
 
     participantsSorted: { id: number; full_name: string }[] = [];
@@ -88,9 +88,7 @@ export class AddOperationComponent {
     }
 
     save(): void {
-        this.submitted = true;
         this.errorMessage = '';
-
         if (!this.canSave || !this.tricount) {
             return;
         }
@@ -120,40 +118,23 @@ export class AddOperationComponent {
     }
 
 
-    cancel(): void {
-        this.router.navigate(['/tricounts', this.tricountId]);
-    }
 
-    get canSave(): boolean {
-        return (
-            !!this.tricount &&
-            this.title.trim().length > 0 &&
-            this.amount != null &&
-            this.amount >= 0.01 &&
-            !!this.operationDate &&
-            !this.dateInvalid &&
-            this.initiator > 0 &&
-            this.repartitions.some(r => r.selected)
-        );
-    }
+
 
     //cochage décochage de la checkbox
     toggleParticipant(userId: number, selected: boolean): void {
+        this.fromWhomTouched = true;
         const r = this.repartitions.find(x => x.userId === userId);
         if (!r) {
             return;
         }
 
         r.selected = selected;
-        if (!selected) {
-            r.weight = 0;
-        }
-        if (selected && r.weight === 0) {
-            r.weight = 1;
-        }
+        r.weight = selected ? (r.weight || 1): 0;
     }
 
     incWeight(userId: number): void {
+        this.fromWhomTouched = true;
         const r = this.repartitions.find(x => x.userId === userId);
         if (!r || !r.selected) {
             return;
@@ -162,6 +143,7 @@ export class AddOperationComponent {
     }
 
     decWeight(userId: number): void {
+        this.fromWhomTouched = true;
         const r = this.repartitions.find(x => x.userId === userId);
         if (!r || !r.selected) {
             return;
@@ -195,40 +177,38 @@ export class AddOperationComponent {
         return this.tricount.created_at;
     }
 
-    get titleInvalid(): boolean {
-        return this.submitted && this.title.trim().length === 0;
+    cancel(): void {
+        this.router.navigate(['/tricounts', this.tricountId]);
     }
 
-    get amountInvalid(): boolean {
-        if (!this.submitted) {
-            return false;
-        }
-        if (this.amount == null) {
-            return true;
-        }
-        return !(this.amount >= 0.01);
+    get minOperationDate(): string {
+        if (!this.tricount?.created_at) return '';
+        return String(this.tricount.created_at).slice(0, 10); // YYYY-MM-DD
     }
 
-    //check date
-    get dateInvalid(): boolean {
-        if (!this.submitted) {
-            return false;
-        }
-        if (!this.operationDate) {
-            return true;
-        }
-
-        const created = this.tricountCreationDate;
-        if (!created) {
-            return false;
-        }
-
-        // compare en YYYY-MM-DD 
-        const createdDay = String(created).slice(0, 10);
-        return this.operationDate < createdDay;
+    get dateBeforeCreation(): boolean {
+        const min = this.minOperationDate;
+        if (!min || !this.operationDate) return false;
+        return this.operationDate < min;
     }
 
-    get fromWhomInvalid(): boolean {
-        return this.submitted && this.repartitions.filter(r => r.selected).length === 0;
+    get noParticipantSelected(): boolean {
+        return this.repartitions.filter(r => r.selected).length === 0;
     }
+
+    get canSave(): boolean {
+        return (
+            !!this.tricount &&
+            this.title.trim().length > 0 &&
+            typeof this.amount === 'number' &&
+            !isNaN(this.amount) &&
+            this.amount >= 0.01 &&
+            !!this.operationDate &&
+            !this.dateBeforeCreation &&
+            this.initiator > 0 &&
+            !this.noParticipantSelected
+        );
+    }
+
+
 }
