@@ -130,26 +130,40 @@ export class AddOperationComponent {
         }
 
         r.selected = selected;
-        r.weight = selected ? (r.weight || 1): 0;
+        r.weight = selected ? (r.weight || 1) : 0;
     }
 
     incWeight(userId: number): void {
         this.fromWhomTouched = true;
         const r = this.repartitions.find(x => x.userId === userId);
-        if (!r || !r.selected) {
+        if (!r) {
             return;
         }
+        if (r.weight === 0) {
+            r.weight = 1;
+            r.selected = true;
+            return;
+        }
+
         r.weight += 1;
+        r.selected = true;
     }
 
     decWeight(userId: number): void {
         this.fromWhomTouched = true;
         const r = this.repartitions.find(x => x.userId === userId);
-        if (!r || !r.selected) {
+        if (!r) {
             return;
         }
-        if (r.weight > 1) {
-            r.weight -= 1;
+        if (r.weight === 0) {
+            r.selected = false;
+            return;
+        }
+
+        r.weight -= 1;
+
+        if (r.weight === 0) {
+            r.selected = false;
         }
     }
 
