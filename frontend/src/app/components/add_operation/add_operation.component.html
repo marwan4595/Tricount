@@ -1,0 +1,95 @@
+<div class="app-page">
+    <div class="phone-frame">
+        <div class="header">
+            <button class="icon-btn" (click)="cancel()">←</button>
+            <span class="title">Add Operation</span>
+            <div class="header-actions">
+                <button class="tc-header-icon" (click)="save()" [disabled]="!canSave">💾</button>
+
+            </div>
+        </div>
+
+        <div class="form">
+
+            <div class="field" [class.invalid]="titleM.invalid &&  titleM.touched">
+                <label>Title (*)</label>
+                <input [(ngModel)]="title" name="title" required #titleM="ngModel" />
+                <div class="error-text" *ngIf="titleM.errors?.['required'] &&  titleM.touched">
+                    required
+                </div>
+            </div>
+
+
+            <div class="field" [class.invalid]="amountM.invalid &&  amountM.touched">
+                <label>Amount (*)</label>
+                <div class="amount-input">
+                    <span class="eur">€</span>
+                    <input type="number" step="0.01" min="0.01" [(ngModel)]="amount" name="amount" required
+                        #amountM="ngModel" />
+                </div>
+                <div class="error-text" *ngIf="amountM.errors?.['required'] &&  amountM.touched">
+                    required
+                </div>
+                <div class="error-text" *ngIf="amountM.errors?.['min'] &&  amountM.touched">
+                    minimum 0.01 €
+                </div>
+            </div>
+
+            <div class="field" [class.invalid]="(dateM.invalid || dateBeforeCreation) && dateM.touched">
+                <label>Operation Date (*)</label>
+                <input type="date" [(ngModel)]="operationDate" name="operationDate" required [min]="minOperationDate"
+                    #dateM="ngModel" />
+
+                <div class="error-text" *ngIf="dateM.errors?.['required'] && dateM.touched">
+                    required
+                </div>
+                <div class="error-text" *ngIf="dateBeforeCreation && dateM.touched">
+                    may not be before the tricount creation date
+                </div>
+            </div>
+
+
+            <div class="field">
+                <label>Paid by (*)</label>
+                <select [(ngModel)]="initiator">
+                    <option *ngFor="let p of participantsSorted" [ngValue]="p.id">
+                        {{ p.full_name }}
+                    </option>
+                </select>
+            </div>
+
+            <div class="section-title">From whom?</div>
+            <div class="error-text" *ngIf="fromWhomTouched && noParticipantSelected">
+                At least one participant must be selected.
+            </div>
+            <div class="from-whom">
+                <div class="person-row" *ngFor="let r of repartitions" [class.disabled]="!r.selected">
+                    <label class="check">
+                        <input type="checkbox" [checked]="r.selected"
+                            (change)="toggleParticipant(r.userId, $any($event.target).checked)" />
+                        <span class="person-name">{{ r.name }}</span>
+                    </label>
+
+                    <div class="person-right">
+                        <div class="person-meta">
+                            <div class="weight">{{ r.weight }}x</div>
+                            <div class="due">{{ amountFor(r) | number:'1.2-2' }} €</div>
+                        </div>
+
+                        <div class="pm">
+                            <button type="button" class="pm-btn" (click)="decWeight(r.userId)">
+                                -
+                            </button>
+                            <button type="button" class="pm-btn" (click)="incWeight(r.userId)">
+                                +
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div *ngIf="errorMessage" class="error">{{ errorMessage }}</div>
+
+        </div>
+
+    </div>
+</div>

@@ -40,4 +40,20 @@ export interface TricountBalanceDto {
   balance: number;
 }
 
+export interface SaveOperationRepartitionRequest {
+  user: number;
+  weight: number;
+}
+
+export interface SaveOperationRequest {
+  id: number;              // 0 = création
+  tricount_id: number;
+  title: string;
+  amount: number;
+  operation_date: string;  // format "YYYY-MM-DD"
+  initiator: number;
+  repartitions: SaveOperationRepartitionRequest[];
+}
+
+
 
