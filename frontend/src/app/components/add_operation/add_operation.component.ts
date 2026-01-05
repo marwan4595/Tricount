@@ -106,7 +106,7 @@ export class AddOperationComponent {
         };
 
 
-        this.tricountsService.saveOperation(req).subscribe({
+        this.tricountsService.saveOperationOptimistic(req).subscribe({
             next: () => {
                 this.router.navigate(['/tricounts', this.tricountId]);
             },
@@ -116,10 +116,6 @@ export class AddOperationComponent {
             }
         });
     }
-
-
-
-
 
     //cochage décochage de la checkbox
     toggleParticipant(userId: number, selected: boolean): void {

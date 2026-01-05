@@ -1,6 +1,6 @@
 import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
-import { BehaviorSubject, Observable, tap, map } from 'rxjs';
+import { BehaviorSubject, Observable, tap, map, catchError, throwError } from 'rxjs';
 import { TricountDto, SaveTricountRequest } from '../models/tricounts.models';
 import { environment } from '../../environments/environment';
 import { TricountBalanceDto } from '../models/tricounts.models';
@@ -73,7 +73,7 @@ export class TricountsService {
                         // création
                         this._tricounts.unshift(saved);
                     }
-                    this.tricountsSubject.next([...this._tricounts]);
+                    this.notifyTricounts();
                 })
             );
     }
@@ -81,7 +81,7 @@ export class TricountsService {
     deleteTricountOptimistic(id: number): Observable<void> {
         const before = [...this._tricounts]; //copie les tricounts
         this._tricounts = this._tricounts.filter(t => t.id !== id) //remove du cache
-        this.tricountsSubject.next([...this._tricounts]); //notify
+        this.notifyTricounts();
 
         return this.http.post<void>('/rpc/delete_tricount', { tricount_id: id })
             .pipe(
@@ -91,7 +91,7 @@ export class TricountsService {
                     },
                     error: () => {
                         this._tricounts = before; //rollback
-                        this.tricountsSubject.next([...this._tricounts]);//notify
+                        this.notifyTricounts();
                     },
                 })
             );
@@ -125,9 +125,76 @@ export class TricountsService {
         );
     }
 
-    saveOperation(req: SaveOperationRequest): Observable<OperationDto> {
-        return this.http.post<OperationDto>('/rpc/save_operation', req);
+    saveOperationOptimistic(req: SaveOperationRequest): Observable<OperationDto> {
+        const tc = this.getTricountFromCache(req.tricount_id);
+
+        let tempId: number | null = null;
+
+        if (tc) {
+            tempId = -Date.now();
+            const tempOp = this.buildTempOperation(req, tempId);
+            tc.operations.unshift(tempOp);
+            this.sortOperations(tc);
+            this.invalidateBalance(req.tricount_id);
+            this.notifyTricounts();
+        }
+
+        return this.http.post<OperationDto>('/rpc/save_operation', req).pipe(
+            tap(
+                saved => {
+                    const tc2 = this.getTricountFromCache(req.tricount_id);
+                    if (!tc2) {
+                        return;
+                    }
+                    if (tempId != null) {
+                        const idx = tc2.operations.findIndex(o => o.id === tempId);
+                        if (idx >= 0) {
+                            tc2.operations[idx] = saved;
+                        } else {
+                            tc2.operations.unshift(saved);
+                        }
+                    } else {
+                        tc2.operations.unshift(saved);
+                    }
+                    this.sortOperations(tc2);
+                    this.invalidateBalance(req.tricount_id);
+                    this.notifyTricounts();
+                }
+            ),
+            catchError(
+                err => {
+                    const tc3 = this.getTricountFromCache(req.tricount_id);
+                    if (tc3 && tempId != null) {
+                        const idx = tc3.operations.findIndex(o => o.id === tempId);
+                        if (idx >= 0) {
+                            tc3.operations.splice(idx, 1);
+                        }
+                        this.notifyTricounts();
+                    }
+                    return throwError(() => err);
+                }
+            )
+        );
     }
 
+    private notifyTricounts(): void {
+        this.tricountsSubject.next([...this._tricounts]);
+    }
+
+    private sortOperations(tc: TricountDto): void {
+        tc.operations.sort((a, b) => b.operation_date.localeCompare(a.operation_date));
+    }
+
+    private buildTempOperation(req: SaveOperationRequest, tempId: number): OperationDto {
+        return {
+            id: tempId,
+            title: req.title,
+            amount: req.amount,
+            operation_date: req.operation_date,
+            initiator: req.initiator,
+            created_at: new Date().toISOString(), 
+            repartitions: req.repartitions,       
+        };
+    }
 
 }
