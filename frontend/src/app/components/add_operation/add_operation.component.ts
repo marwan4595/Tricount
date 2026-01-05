@@ -105,16 +105,13 @@ export class AddOperationComponent {
                 .map(r => ({ user: r.userId, weight: r.weight })),
         };
 
-
         this.tricountsService.saveOperationOptimistic(req).subscribe({
-            next: () => {
-                this.router.navigate(['/tricounts', this.tricountId]);
-            },
             error: (err) => {
                 console.error(err);
                 this.errorMessage = 'Erreur lors de la sauvegarde';
             }
         });
+        this.router.navigate(['/tricounts', this.tricountId]);
     }
 
     //cochage décochage de la checkbox
