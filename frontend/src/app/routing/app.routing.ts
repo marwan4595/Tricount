@@ -18,6 +18,7 @@ export const appRoutes: Routes = [
   { path: 'tricounts/:id/edit', component: EditTricountComponent },
   { path: 'tricounts/:id/balance', component: BalanceComponent },
   { path: 'tricounts/:id/add_operation', component: AddOperationComponent },
+  { path: 'tricounts/:id/edit_operation/:opId', component: AddOperationComponent },
   { path: '', redirectTo: 'login', pathMatch: 'full' },
 ];
 
