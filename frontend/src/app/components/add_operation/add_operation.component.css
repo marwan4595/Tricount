@@ -1,12 +1,12 @@
 .tc-header-icon {
-  border: none;
-  background: transparent;
-  color: #fff;
-  font-size: 16px;
-  width: 28px;
-  height: 28px;
-  border-radius: 999px;
-  cursor: pointer;
+    border: none;
+    background: transparent;
+    color: #fff;
+    font-size: 16px;
+    width: 28px;
+    height: 28px;
+    border-radius: 999px;
+    cursor: pointer;
 }
 
 .error {
@@ -172,4 +172,15 @@
     font-weight: 700;
     cursor: pointer;
     padding: 8px 10px;
+}
+
+[data-tooltip]:hover::after {
+    color: black;
+    display: block;
+    position: absolute;
+    content: attr(data-tooltip);
+    border: 1px solid rgb(93, 93, 93);
+    background: #ffffff;
+    padding: .25em;
+    border-radius: 4px;
 }

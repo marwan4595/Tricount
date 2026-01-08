@@ -4,9 +4,9 @@
             <button class="icon-btn" (click)="cancel()">←</button>
             <span class="title">{{ isEdit ? 'Edit Operation' : 'Add Operation' }}</span>
             <div class="header-actions">
-                <button *ngIf="isEdit" class="tc-header-icon" (click)="openDeleteConfirm()"
-                    aria-label="Delete"><span>🗑</span></button>
-                <button class="tc-header-icon" (click)="save()" [disabled]="!canSave">💾</button>
+                
+                <button *ngIf="isEdit" class="tc-header-icon" (click)="openDeleteConfirm()"aria-label="Delete"><span data-tooltip="delete">🗑</span></button>
+                <button class="tc-header-icon" (click)="save()" [disabled]="!canSave"><span data-tooltip="save">🖫</span></button>
             </div>
             <div class="confirm-backdrop" *ngIf="showDeleteConfirm" (click)="closeDeleteConfirm()"></div>
         </div>

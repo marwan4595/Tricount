@@ -1,11 +1,10 @@
 import { CommonModule } from '@angular/common';
-import { Component, inject } from '@angular/core';
+import { Component, inject,ViewEncapsulation } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { AuthService } from 'src/app/services/auth.service';
 import { TricountsService } from 'src/app/services/tricounts.service';
 import { OperationDto, SaveOperationRequest, TricountDto } from 'src/app/models/tricounts.models';
-
 type RepartitionVm = {
     userId: number;
     name: string;
