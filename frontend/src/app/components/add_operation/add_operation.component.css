@@ -1,3 +1,14 @@
+.tc-header-icon {
+  border: none;
+  background: transparent;
+  color: #fff;
+  font-size: 16px;
+  width: 28px;
+  height: 28px;
+  border-radius: 999px;
+  cursor: pointer;
+}
+
 .error {
     margin: 10px 0;
     padding: 10px;
@@ -134,3 +145,31 @@
     cursor: pointer;
 }
 
+.confirm-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.35);
+    z-index: 1000;
+}
+
+.confirm-dialog {
+    position: fixed;
+    left: 50%;
+    top: 50%;
+    transform: translate(-50%, -50%);
+    width: 320px;
+    background: #fff;
+    border-radius: 18px;
+    padding: 18px;
+    z-index: 1001;
+    text-align: center;
+}
+
+.confirm-dialog button {
+    border: none;
+    background: transparent;
+    color: #1e6bff;
+    font-weight: 700;
+    cursor: pointer;
+    padding: 8px 10px;
+}

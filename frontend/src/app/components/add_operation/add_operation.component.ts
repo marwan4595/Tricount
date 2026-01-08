@@ -42,6 +42,7 @@ export class AddOperationComponent {
     repartitions: RepartitionVm[] = [];
 
     operationId = 0;
+    showDeleteConfirm = false;
 
     get isEdit(): boolean {
         return this.operationId > 0;
@@ -222,7 +223,30 @@ export class AddOperationComponent {
         return (amt * r.weight) / tw;
     }
 
+    openDeleteConfirm(): void {
+        this.showDeleteConfirm = true;
+    }
 
+    closeDeleteConfirm(): void {
+        this.showDeleteConfirm = false;
+    }
+
+    confirmDelete(): void {
+        this.errorMessage = '';
+        this.showDeleteConfirm = false;
+
+        this.tricountsService.deleteOperation(this.operationId).subscribe({
+            next: () => {
+                this.router.navigate(['/tricounts', this.tricountId]);
+            },
+            error: (err) => {
+                console.error(err);
+                this.errorMessage = "Erreur lors de la suppression de l'opération";
+            }
+        });
+    }
+
+ 
     private get tricountCreationDate(): string | null {
         if (!this.tricount) {
             return null;
