@@ -4,7 +4,7 @@ import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { AuthService } from 'src/app/services/auth.service';
 import { TricountsService } from 'src/app/services/tricounts.service';
-import { SaveOperationRequest, TricountDto } from 'src/app/models/tricounts.models';
+import { OperationDto, SaveOperationRequest, TricountDto } from 'src/app/models/tricounts.models';
 
 type RepartitionVm = {
     userId: number;
@@ -41,6 +41,38 @@ export class AddOperationComponent {
     participantsSorted: { id: number; full_name: string }[] = [];
     repartitions: RepartitionVm[] = [];
 
+    operationId = 0;
+
+    get isEdit(): boolean {
+        return this.operationId > 0;
+    }
+
+    private prefillFromOperation(op: OperationDto): void {
+        this.title = op.title;
+        this.amount = op.amount;
+        this.operationDate = String(op.operation_date).slice(0, 10);
+        this.initiator = op.initiator;
+
+        const weightByUser = new Map(op.repartitions.map(r => [r.user, r.weight]));
+
+        this.repartitions = this.participantsSorted.map(p => {
+            const w = weightByUser.get(p.id) ?? 0;
+            return {
+                userId: p.id,
+                name: p.full_name,
+                selected: w > 0,
+                weight: w,
+            };
+        });
+
+        // si tout est décoché
+        if (this.noParticipantSelected) {
+            this.repartitions = this.participantsSorted.map(p => ({
+                userId: p.id, name: p.full_name, selected: true, weight: 1
+            }));
+        }
+    }
+
     private setTricount(tc: TricountDto): void {
         this.tricount = tc;
 
@@ -55,6 +87,18 @@ export class AddOperationComponent {
             this.initiator = tc.participants[0]?.id ?? 0;
         }
 
+        // mode EDIT 
+        if (this.isEdit) {
+            const op = tc.operations.find(o => o.id === this.operationId);
+            if (!op) {
+                this.errorMessage = 'Operation not found.';
+                return;
+            }
+            this.prefillFromOperation(op);
+            return;
+        }
+
+        // mode ADD 
         this.repartitions = this.participantsSorted.map(p => ({
             userId: p.id,
             name: p.full_name,
@@ -65,6 +109,8 @@ export class AddOperationComponent {
 
     ngOnInit(): void {
         this.tricountId = Number(this.route.snapshot.paramMap.get('id')) || 0;
+        this.operationId = Number(this.route.snapshot.paramMap.get('opId')) || 0;
+
         if (!this.tricountId) {
             this.router.navigate(['/tricounts']);
             return;
@@ -94,7 +140,7 @@ export class AddOperationComponent {
         }
 
         const req: SaveOperationRequest = {
-            id: 0,
+            id: this.isEdit ? this.operationId : 0,
             tricount_id: this.tricountId,
             title: this.title.trim(),
             amount: this.amount!,

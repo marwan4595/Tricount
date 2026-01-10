@@ -154,18 +154,82 @@ export class TricountsService {
         );
     }
 
+    private touchTricount(tricountId: number, tc: TricountDto): void {
+        this.sortOperations(tc);
+        this.invalidateBalance(tricountId);
+        this.notifyTricounts();
+    }
+
     saveOperationOptimistic(req: SaveOperationRequest): Observable<OperationDto> {
         const tc = this.getTricountFromCache(req.tricount_id);
 
+        //------------------------------
+        //             EDIT 
+        if (req.id !== 0 && tc) {
+            const idx = tc.operations.findIndex(o => o.id === req.id);
+            const before = idx >= 0 ? tc.operations[idx] : null;
+
+            // remplacement optimiste
+            const optimistic: OperationDto = {
+                id: req.id,
+                title: req.title,
+                amount: req.amount,
+                operation_date: req.operation_date,
+                initiator: req.initiator,
+                created_at: before?.created_at ?? new Date().toISOString(),
+                repartitions: req.repartitions,
+            };
+
+            if (idx >= 0){
+                tc.operations[idx] = optimistic;
+            } 
+            else{
+                tc.operations.unshift(optimistic);
+            } 
+
+            this.touchTricount(req.tricount_id, tc);
+
+            return this.http.post<OperationDto>('/rpc/save_operation', req).pipe(
+                tap(saved => {
+                    const tc2 = this.getTricountFromCache(req.tricount_id);
+                    if (!tc2){
+                         return;
+                    }
+                    const i2 = tc2.operations.findIndex(o => o.id === saved.id);
+                    if (i2 >= 0){
+                        tc2.operations[i2] = saved;
+                    } 
+                    else{
+                        tc2.operations.unshift(saved);
+                    } 
+                    this.touchTricount(req.tricount_id, tc2);
+                }),
+                catchError(err => {
+                    const tc3 = this.getTricountFromCache(req.tricount_id);
+                    if (tc3) {
+                        const i3 = tc3.operations.findIndex(o => o.id === req.id);
+                        if (before && i3 >= 0) {
+                            tc3.operations[i3] = before;
+                        }
+                        if (!before && i3 >= 0){
+                            tc3.operations.splice(i3, 1); // rollback insert
+                        } 
+                        this.notifyTricounts();
+                    }
+                    return throwError(() => err);
+                })
+            );
+        }
+
+        //------------------------------
+        //             ADD
         let tempId: number | null = null;
 
         if (tc) {
             tempId = -Date.now();
             const tempOp = this.buildTempOperation(req, tempId);
             tc.operations.unshift(tempOp);
-            this.sortOperations(tc);
-            this.invalidateBalance(req.tricount_id);
-            this.notifyTricounts();
+            this.touchTricount(req.tricount_id,tc);
         }
 
         return this.http.post<OperationDto>('/rpc/save_operation', req).pipe(
@@ -185,9 +249,7 @@ export class TricountsService {
                     } else {
                         tc2.operations.unshift(saved);
                     }
-                    this.sortOperations(tc2);
-                    this.invalidateBalance(req.tricount_id);
-                    this.notifyTricounts();
+                    this.touchTricount(req.tricount_id, tc2);
                 }
             ),
             catchError(

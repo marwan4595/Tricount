@@ -2,7 +2,7 @@
     <div class="phone-frame">
         <div class="header">
             <button class="icon-btn" (click)="cancel()">←</button>
-            <span class="title">Add Operation</span>
+            <span class="title">{{ isEdit ? 'Edit Operation' : 'Add Operation' }}</span>
             <div class="header-actions">
                 <button class="tc-header-icon" (click)="save()" [disabled]="!canSave">💾</button>
 
