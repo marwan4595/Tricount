@@ -4,10 +4,22 @@
             <button class="icon-btn" (click)="cancel()">←</button>
             <span class="title">{{ isEdit ? 'Edit Operation' : 'Add Operation' }}</span>
             <div class="header-actions">
-                <button class="tc-header-icon" (click)="save()" [disabled]="!canSave">💾</button>
-
+                
+                <button *ngIf="isEdit" class="tc-header-icon" (click)="openDeleteConfirm()"aria-label="Delete"><span data-tooltip="delete">🗑</span></button>
+                <button class="tc-header-icon" (click)="save()" [disabled]="!canSave"><span data-tooltip="save">🖫</span></button>
+            </div>
+            <div class="confirm-backdrop" *ngIf="showDeleteConfirm" (click)="closeDeleteConfirm()"></div>
+        </div>
+        <div class="confirm-dialog" *ngIf="showDeleteConfirm">
+            <h3>Confirm deletion</h3>
+            <p>Do you really want to delete this tricount?</p>
+            <div class="actions">
+                <button (click)="confirmDelete()">Yes</button>
+                <button (click)="closeDeleteConfirm()">No</button>
             </div>
         </div>
+
+
 
         <div class="form">
 

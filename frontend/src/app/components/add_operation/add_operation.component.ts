@@ -1,11 +1,10 @@
 import { CommonModule } from '@angular/common';
-import { Component, inject } from '@angular/core';
+import { Component, inject,ViewEncapsulation } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { AuthService } from 'src/app/services/auth.service';
 import { TricountsService } from 'src/app/services/tricounts.service';
 import { OperationDto, SaveOperationRequest, TricountDto } from 'src/app/models/tricounts.models';
-
 type RepartitionVm = {
     userId: number;
     name: string;
@@ -42,6 +41,7 @@ export class AddOperationComponent {
     repartitions: RepartitionVm[] = [];
 
     operationId = 0;
+    showDeleteConfirm = false;
 
     get isEdit(): boolean {
         return this.operationId > 0;
@@ -222,7 +222,28 @@ export class AddOperationComponent {
         return (amt * r.weight) / tw;
     }
 
+    openDeleteConfirm(): void {
+        this.showDeleteConfirm = true;
+    }
 
+    closeDeleteConfirm(): void {
+        this.showDeleteConfirm = false;
+    }
+
+    confirmDelete(): void {
+        this.errorMessage = '';
+        this.showDeleteConfirm = false;
+
+        this.tricountsService.deleteOperationOptimistic(this.tricountId,this.operationId).subscribe({
+            error: (err) => {
+                console.error(err);
+                this.errorMessage = "Erreur lors de la suppression de l'opération";
+            }
+        });
+        this.router.navigate(['/tricounts', this.tricountId]);
+    }
+
+ 
     private get tricountCreationDate(): string | null {
         if (!this.tricount) {
             return null;

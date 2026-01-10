@@ -107,25 +107,6 @@ export class TricountsService {
             );
     }
 
-    deleteTricountOptimistic(id: number): Observable<void> {
-        const before = [...this._tricounts]; //copie les tricounts
-        this._tricounts = this._tricounts.filter(t => t.id !== id) //remove du cache
-        this.notifyTricounts();
-
-        return this.http.post<void>('/rpc/delete_tricount', { tricount_id: id })
-            .pipe(
-                tap({
-                    next: () => {
-                        this.refreshFromBackend().subscribe();
-                    },
-                    error: () => {
-                        this._tricounts = before; //rollback
-                        this.notifyTricounts();
-                    },
-                })
-            );
-    }
-
     getTricountBalance(tricountId: number): Observable<TricountBalanceDto[]> {
         return this.http.get<TricountBalanceDto[]>('/rpc/get_tricount_balance', {
             params: { tricount_id: tricountId.toString() }
@@ -180,29 +161,30 @@ export class TricountsService {
                 repartitions: req.repartitions,
             };
 
-            if (idx >= 0){
+            if (idx >= 0) {
                 tc.operations[idx] = optimistic;
-            } 
-            else{
+            }
+            else {
                 tc.operations.unshift(optimistic);
-            } 
+            }
 
             this.touchTricount(req.tricount_id, tc);
 
             return this.http.post<OperationDto>('/rpc/save_operation', req).pipe(
                 tap(saved => {
                     const tc2 = this.getTricountFromCache(req.tricount_id);
-                    if (!tc2){
-                         return;
+                    if (!tc2) {
+                        return;
                     }
                     const i2 = tc2.operations.findIndex(o => o.id === saved.id);
-                    if (i2 >= 0){
+                    if (i2 >= 0) {
                         tc2.operations[i2] = saved;
-                    } 
-                    else{
+                    }
+                    else {
                         tc2.operations.unshift(saved);
-                    } 
+                    }
                     this.touchTricount(req.tricount_id, tc2);
+                    this.syncAfterOperation(req.tricount_id);
                 }),
                 catchError(err => {
                     const tc3 = this.getTricountFromCache(req.tricount_id);
@@ -211,9 +193,9 @@ export class TricountsService {
                         if (before && i3 >= 0) {
                             tc3.operations[i3] = before;
                         }
-                        if (!before && i3 >= 0){
+                        if (!before && i3 >= 0) {
                             tc3.operations.splice(i3, 1); // rollback insert
-                        } 
+                        }
                         this.notifyTricounts();
                     }
                     return throwError(() => err);
@@ -229,7 +211,7 @@ export class TricountsService {
             tempId = -Date.now();
             const tempOp = this.buildTempOperation(req, tempId);
             tc.operations.unshift(tempOp);
-            this.touchTricount(req.tricount_id,tc);
+            this.touchTricount(req.tricount_id, tc);
         }
 
         return this.http.post<OperationDto>('/rpc/save_operation', req).pipe(
@@ -250,6 +232,7 @@ export class TricountsService {
                         tc2.operations.unshift(saved);
                     }
                     this.touchTricount(req.tricount_id, tc2);
+                    this.syncAfterOperation(req.tricount_id);
                 }
             ),
             catchError(
@@ -286,6 +269,66 @@ export class TricountsService {
             created_at: new Date().toISOString(),
             repartitions: req.repartitions,
         };
+    }
+
+    deleteTricountOptimistic(id: number): Observable<void> {
+        const before = [...this._tricounts]; //copie les tricounts
+        this._tricounts = this._tricounts.filter(t => t.id !== id) //remove du cache
+        this.notifyTricounts();
+
+        return this.http.post<void>('/rpc/delete_tricount', { tricount_id: id })
+            .pipe(
+                tap({
+                    next: () => {
+                        this.refreshFromBackend().subscribe();
+                    },
+                    error: () => {
+                        this._tricounts = before; //rollback
+                        this.notifyTricounts();
+                    },
+                })
+            );
+    }
+
+    deleteOperationOptimistic(tricountId: number, operationId: number): Observable<void> {
+        const tc = this.getTricountFromCache(tricountId);
+
+        // rollback
+        let removed: OperationDto | null = null;
+        let removedIndex = -1;
+
+        if (tc) {
+            removedIndex = tc.operations.findIndex(o => o.id === operationId);
+            if (removedIndex >= 0) {
+                removed = tc.operations[removedIndex];
+                tc.operations.splice(removedIndex, 1);
+                this.invalidateBalance(tricountId);
+                this.notifyTricounts();
+            }
+        }
+
+        return this.http.post<void>('/rpc/delete_operation', { id: operationId }).pipe(
+            tap(() => {
+                this.invalidateBalance(tricountId);
+                this.notifyTricounts();
+                this.syncAfterOperation(tricountId);
+            }),
+            catchError(err => {
+                if (tc && removed && removedIndex >= 0) {
+                    tc.operations.splice(removedIndex, 0, removed);
+                    this.notifyTricounts();
+                }
+                return throwError(() => err);
+            })
+        );
+    }
+
+    private syncAfterOperation(tricountId: number): void {
+        this.refreshFromBackend().subscribe({
+            next: () => {
+                this.loadTricountBalance(tricountId, true).subscribe();
+            }
+        });
     }
 
 }
