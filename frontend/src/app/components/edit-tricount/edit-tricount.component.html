@@ -7,7 +7,14 @@
       <div class="tc-header-title">Edit Tricount</div>
       <div class="tc-header-right">
         <!-- ajouter un vrai bouton save !!! -->
-        <button class="tc-header-icon">Save</button>
+        <button
+          type="button"
+          class="tc-primary-btn"
+          (click)="onSubmit(f)"
+          [disabled]="f.invalid || isTitleInvalidForSave || isSaving || !participants.length"
+        >
+          {{ isSaving ? 'Saving…' : 'Save' }}
+        </button>
       </div>
     </header>
 

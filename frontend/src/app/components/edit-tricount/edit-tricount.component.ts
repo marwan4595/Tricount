@@ -175,10 +175,11 @@ export class EditTricountComponent implements OnInit, OnDestroy {
 
     this.isSaving = true;
 
-    this.tricountsService.saveTricount(payload).subscribe({
+    this.router.navigate(['/tricounts']);
+
+    this.tricountsService.saveTricount(payload, [...this.participants], this.currentUserId!).subscribe({
       next: (saved: TricountDto) => {
         this.isSaving = false;
-        this.router.navigate(['/tricounts', saved.id]);
       },
       error: () => {
         this.isSaving = false;

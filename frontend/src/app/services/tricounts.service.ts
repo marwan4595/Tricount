@@ -5,6 +5,7 @@ import { TricountDto, SaveTricountRequest } from '../models/tricounts.models';
 import { environment } from '../../environments/environment';
 import { TricountBalanceDto } from '../models/tricounts.models';
 import { OperationDto, SaveOperationRequest } from '../models/tricounts.models';
+import { UserDto } from '../models/user.models';
 
 
 @Injectable({
@@ -60,20 +61,48 @@ export class TricountsService {
 
 
     // save add et edit avec mise à jour optimiste du cache
-    saveTricount(req: SaveTricountRequest): Observable<TricountDto> {
+    saveTricount(req: SaveTricountRequest, participantDto: UserDto[], creatorId: number): Observable<TricountDto> {
+
+        const isEdit = req.id > 0;
+
+        const tempId = isEdit ? req.id : -Date.now();
+
+        const optimisticTricount: TricountDto = {
+            id: tempId,
+            title: req.title,
+            description: req.description,
+            created_at: new Date().toISOString(),
+            creator: creatorId,
+            participants: participantDto,
+            operations: [],
+        }
+
+        const index = this._tricounts.findIndex(t => t.id === req.id);
+        if (isEdit && index >= 0) {
+            this._tricounts[index] = { ...this._tricounts[index], ...optimisticTricount };;
+        } else {
+            this._tricounts.unshift(optimisticTricount);
+        }
+
+        this.notifyTricounts();
+
         return this.http
             .post<TricountDto>('/rpc/save_tricount', req)
             .pipe(
                 tap(saved => {
-                    const index = this._tricounts.findIndex(t => t.id === saved.id);
-                    if (index >= 0) {
-                        // édition
-                        this._tricounts[index] = saved;
+                    if (!isEdit) {
+                        // create: replace temp by saved
+                        const tempIndex = this._tricounts.findIndex(t => t.id === tempId);
+                        if (tempIndex >= 0) this._tricounts[tempIndex] = saved;
+                        else this._tricounts.unshift(saved);
                     } else {
-                        // création
-                        this._tricounts.unshift(saved);
+                        // edit: replace by saved
+                        const editIndex = this._tricounts.findIndex(t => t.id === saved.id);
+                        if (editIndex >= 0) this._tricounts[editIndex] = saved;
+                        else this._tricounts.unshift(saved);
                     }
                     this.notifyTricounts();
+                    this.refreshFromBackend().subscribe();
                 })
             );
     }
@@ -192,8 +221,8 @@ export class TricountsService {
             amount: req.amount,
             operation_date: req.operation_date,
             initiator: req.initiator,
-            created_at: new Date().toISOString(), 
-            repartitions: req.repartitions,       
+            created_at: new Date().toISOString(),
+            repartitions: req.repartitions,
         };
     }
 
