@@ -1,7 +1,7 @@
 import { Component, OnDestroy, OnInit } from '@angular/core';
 import { Subscription } from 'rxjs';
 import { TricountsService } from 'src/app/services/tricounts.service';
-import { OperationDto, TricountDto } from 'src/app/models/tricounts.models';
+import { OperationDto, TricountBalanceDto, TricountDto } from 'src/app/models/tricounts.models';
 import { ActivatedRoute, Router } from '@angular/router';
 import { AuthService } from '../../services/auth.service';
 import { CommonModule } from '@angular/common';
@@ -22,6 +22,9 @@ export class ViewTricountComponent implements OnInit, OnDestroy {
   showDeleteConfirm = false;
   private tricountId!: number;
   private sub?: Subscription;
+  balanceLoading = false;
+  balance: TricountBalanceDto[] | null = null;
+  private balanceLoadedOnce = false; // évite de relancer balance à chaque emission du subject
 
   constructor(
     private route: ActivatedRoute,
@@ -40,31 +43,35 @@ export class ViewTricountComponent implements OnInit, OnDestroy {
       return;
     }
 
-    // va ecouter le cache pour voir si le tricount a deja ete charger 
+    // va ecouter le cache pour voir si le tricount a deja ete charger et l'afficher
     this.sub = this.tricountsService.tricounts$.subscribe(list => {
       const tc = list.find(t => t.id === this.tricountId);
-      if (tc) {
+      if (tc && !this.tricount) {
         this.setTricount(tc);
         this.canDeleteTricount();
+        this.loadBalanceOptimistic();
         this.isLoading = false;
       }
     });
 
-    // si aucune donnée n'est chargée alors on va les chercher
+    // direct depuis le cache
     const cached = this.tricountsService.getTricountFromCache(this.tricountId);
-    if (!cached) {
-      this.tricountsService.refreshFromBackend().subscribe({
-        next: () => { },
-        error: (err: any) => {
-          console.error(err);
-          this.isLoading = false;
-        }
-      });
-    } else {
-      // si on avaiy deja les données
+    if (cached) {
       this.setTricount(cached);
+      this.canDeleteTricount();
+      this.loadBalanceOptimistic();
+      this.isLoading = false;
+      return;
+    }
+    // sinon refresh backend
+    this.tricountsService.refreshFromBackend().subscribe({
+    next: () => { /* le subscribe tricounts$ fera le setTricount */ },
+    error: (err: any) => {
+      console.error(err);
       this.isLoading = false;
     }
+  });
+
   }
 
   ngOnDestroy(): void {
@@ -103,6 +110,31 @@ export class ViewTricountComponent implements OnInit, OnDestroy {
     if (!this.tricount) return 0;
     return this.tricount.operations.reduce((sum, o) => sum + o.amount, 0);
   }
+
+  private loadBalanceOptimistic(): void {
+    if (this.balanceLoadedOnce) return;
+    this.balanceLoadedOnce = true;
+
+    // affiche si déjà en cache
+    const cached = this.tricountsService.getBalanceFromCache(this.tricountId);
+    if (cached) {
+      this.balance = cached;
+    }
+
+    // refresh backend 
+    this.balanceLoading = true;
+    this.tricountsService.loadTricountBalance(this.tricountId).subscribe({
+      next: () => {
+        this.balance = this.tricountsService.getBalanceFromCache(this.tricountId) ?? null;
+        this.balanceLoading = false;
+      },
+      error: (err) => {
+        console.error(err);
+        this.balanceLoading = false;
+      }
+    });
+  }
+
 
   get myTotal(): number {
     if (!this.tricount || this.userId == null) return 0;
@@ -162,8 +194,8 @@ export class ViewTricountComponent implements OnInit, OnDestroy {
   }
 
   goToAddOperation() {
-  this.router.navigate(['/tricounts', this.tricountId, 'add_operation']);
-}
+    this.router.navigate(['/tricounts', this.tricountId, 'add_operation']);
+  }
 
 
   goToEditTricount() {
