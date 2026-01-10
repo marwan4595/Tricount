@@ -234,15 +234,13 @@ export class AddOperationComponent {
         this.errorMessage = '';
         this.showDeleteConfirm = false;
 
-        this.tricountsService.deleteOperation(this.operationId).subscribe({
-            next: () => {
-                this.router.navigate(['/tricounts', this.tricountId]);
-            },
+        this.tricountsService.deleteOperationOptimistic(this.tricountId,this.operationId).subscribe({
             error: (err) => {
                 console.error(err);
                 this.errorMessage = "Erreur lors de la suppression de l'opération";
             }
         });
+        this.router.navigate(['/tricounts', this.tricountId]);
     }
 
  

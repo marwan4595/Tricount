@@ -78,25 +78,6 @@ export class TricountsService {
             );
     }
 
-    deleteTricountOptimistic(id: number): Observable<void> {
-        const before = [...this._tricounts]; //copie les tricounts
-        this._tricounts = this._tricounts.filter(t => t.id !== id) //remove du cache
-        this.notifyTricounts();
-
-        return this.http.post<void>('/rpc/delete_tricount', { tricount_id: id })
-            .pipe(
-                tap({
-                    next: () => {
-                        this.refreshFromBackend().subscribe();
-                    },
-                    error: () => {
-                        this._tricounts = before; //rollback
-                        this.notifyTricounts();
-                    },
-                })
-            );
-    }
-
     getTricountBalance(tricountId: number): Observable<TricountBalanceDto[]> {
         return this.http.get<TricountBalanceDto[]>('/rpc/get_tricount_balance', {
             params: { tricount_id: tricountId.toString() }
@@ -259,7 +240,55 @@ export class TricountsService {
         };
     }
     
-    deleteOperation(operationId: number): Observable<void> {
-        return this.http.post<void>('/rpc/delete_operation', { id: operationId });
+    deleteTricountOptimistic(id: number): Observable<void> {
+        const before = [...this._tricounts]; //copie les tricounts
+        this._tricounts = this._tricounts.filter(t => t.id !== id) //remove du cache
+        this.notifyTricounts();
+
+        return this.http.post<void>('/rpc/delete_tricount', { tricount_id: id })
+            .pipe(
+                tap({
+                    next: () => {
+                        this.refreshFromBackend().subscribe();
+                    },
+                    error: () => {
+                        this._tricounts = before; //rollback
+                        this.notifyTricounts();
+                    },
+                })
+            );
     }
+
+    deleteOperationOptimistic(tricountId: number, operationId: number): Observable<void> {
+        const tc = this.getTricountFromCache(tricountId);
+
+        // rollback
+        let removed: OperationDto | null = null;
+        let removedIndex = -1;
+
+        if (tc) {
+            removedIndex = tc.operations.findIndex(o => o.id === operationId);
+            if (removedIndex >= 0) {
+                removed = tc.operations[removedIndex];
+                tc.operations.splice(removedIndex, 1);
+                this.invalidateBalance(tricountId);
+                this.notifyTricounts();
+            }
+        }
+
+        return this.http.post<void>('/rpc/delete_operation', { id: operationId }).pipe(
+            tap(() => {
+                this.invalidateBalance(tricountId);
+                this.notifyTricounts();
+            }),
+            catchError(err => {
+                if (tc && removed && removedIndex >= 0) {
+                    tc.operations.splice(removedIndex, 0, removed);
+                    this.notifyTricounts();
+                }
+                return throwError(() => err);
+            })
+        );
+    }
+
 }
