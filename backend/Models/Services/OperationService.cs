@@ -17,7 +17,6 @@ public class OperationService
         _mapper = mapper;
     }
 
-
     // Crée ou met à jour une opération à partir du DTO.
     public async Task<OperationDto?> SaveOperationAsync(SaveOperationDto dto)
     {
@@ -38,11 +37,7 @@ public class OperationService
 
             foreach (var r in dto.Repartitions)
             {
-                op.Repartitions.Add(new Repartition
-                {
-                    UserId = r.User,
-                    Weight = r.Weight
-                });
+                op.Repartitions.Add(new Repartition { UserId = r.User, Weight = r.Weight });
             }
 
             _context.Operations.Add(op);
@@ -50,13 +45,12 @@ public class OperationService
         else
         {
             // ---------- MODIFICATION ----------
-            op = await _context.Operations
-                .Include(o => o.Repartitions)
+            op = await _context
+                .Operations.Include(o => o.Repartitions)
                 .FirstOrDefaultAsync(o => o.Id == dto.Id);
 
             if (op is null)
             {
-                
                 return null;
             }
 
@@ -65,25 +59,27 @@ public class OperationService
             op.OperationDate = dto.OperationDate;
             op.InitiatorId = dto.Initiator;
 
-            
             op.Repartitions.Clear();
             foreach (var r in dto.Repartitions)
             {
-                op.Repartitions.Add(new Repartition
-                {
-                    OperationId = op.Id,
-                    UserId = r.User,
-                    Weight = r.Weight
-                });
+                op.Repartitions.Add(
+                    new Repartition
+                    {
+                        OperationId = op.Id,
+                        UserId = r.User,
+                        Weight = r.Weight,
+                    }
+                );
             }
         }
 
         await _context.SaveChangesAsync();
 
-        var opFull = await _context.Operations
-            .Include(o => o.Repartitions)
+        var opFull = await _context
+            .Operations.Include(o => o.Repartitions)
             .FirstAsync(o => o.Id == op.Id);
 
         return _mapper.Map<OperationDto>(opFull);
     }
+
 }

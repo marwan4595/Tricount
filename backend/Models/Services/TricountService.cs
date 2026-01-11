@@ -156,4 +156,71 @@ public class TricountService
 
         return (true, null, resultDto);
     }
+
+    public async Task<List<TricountDto>> GetMyTricountsAsync(int userId)
+    {
+        var currentUser = await _context
+            .Users.AsNoTracking()
+            .SingleOrDefaultAsync(u => u.Id == userId);
+        if (currentUser is null)
+            throw new AccessDeniedException();
+
+        var isAdmin = currentUser.Role == Roles.Admin;
+
+        IQueryable<Tricount> q = _context
+            .Tricounts.AsNoTracking()
+            .Include(t => t.Participants)
+            .ThenInclude(p => p.User)
+            .Include(t => t.Operations)
+            .ThenInclude(o => o.Repartitions);
+
+        if (!isAdmin)
+            q = q.Where(t => t.CreatorId == userId || t.Participants.Any(p => p.UserId == userId));
+
+        var tricounts = await q.Select(t => new
+            {
+                Tricount = t,
+                LastOp = t.Operations.Max(o => (DateTime?)o.CreatedAt) ?? t.CreatedAt,
+            })
+            .OrderByDescending(x => x.LastOp)
+            .Select(x => x.Tricount)
+            .ToListAsync();
+
+        var dtoList = _mapper.Map<List<TricountDto>>(tricounts);
+
+        // tri attendu par tests
+        foreach (var t in dtoList)
+        {
+            t.Participants = t.Participants.OrderBy(p => p.FullName).ToList();
+            t.Operations = t.Operations.OrderByDescending(o => o.CreatedAt).ToList();
+            foreach (var op in t.Operations)
+                op.Repartitions = op.Repartitions.OrderBy(r => r.UserId).ToList();
+        }
+
+        return dtoList;
+    }
+
+    public async Task<bool> DeleteTricountAsync(int tricountId, int userId, bool isAdmin)
+    {
+        var tricount = await _context.Tricounts.FindAsync(tricountId);
+        if (tricount is null)
+            return false;
+
+        if (!isAdmin && tricount.CreatorId != userId)
+            throw new AccessDeniedException();
+
+        _context.Tricounts.Remove(tricount);
+        await _context.SaveChangesAsync();
+        return true;
+    }
+
+    public async Task<bool> IsTitleAvailableAsync(string title, int tricountId, int userId)
+    {
+        title = title.Trim();
+        var exists = await _context
+            .Tricounts.Where(t => t.CreatorId == userId)
+            .Where(t => t.Id != tricountId)
+            .AnyAsync(t => EF.Functions.ILike(t.Title, title));
+        return !exists;
+    }
 }

@@ -65,12 +65,12 @@ export class ViewTricountComponent implements OnInit, OnDestroy {
     }
     // sinon refresh backend
     this.tricountsService.refreshFromBackend().subscribe({
-    next: () => { /* le subscribe tricounts$ fera le setTricount */ },
-    error: (err: any) => {
-      console.error(err);
-      this.isLoading = false;
-    }
-  });
+      next: () => { /* le subscribe tricounts$ fera le setTricount */ },
+      error: (err: any) => {
+        console.error(err);
+        this.isLoading = false;
+      }
+    });
 
   }
 
@@ -123,99 +123,102 @@ export class ViewTricountComponent implements OnInit, OnDestroy {
 
     // refresh backend 
     this.balanceLoading = true;
-    this.tricountsService.loadTricountBalance(this.tricountId).subscribe({
+    this.tricountsService.refreshFromBackend().subscribe({
       next: () => {
-        this.balance = this.tricountsService.getBalanceFromCache(this.tricountId) ?? null;
-        this.balanceLoading = false;
-      },
-      error: (err) => {
-        console.error(err);
-        this.balanceLoading = false;
+        this.tricountsService.loadTricountBalance(this.tricountId).subscribe({
+          next: () => {
+            this.balance = this.tricountsService.getBalanceFromCache(this.tricountId) ?? null;
+            this.balanceLoading = false;
+          },
+          error: (err) => {
+            console.error(err);
+            this.balanceLoading = false;
+          }
+        });
       }
     });
   }
 
-
   get myTotal(): number {
-    if (!this.tricount || this.userId == null) return 0;
+  if (!this.tricount || this.userId == null) return 0;
 
-    let total = 0;
-    for (const op of this.tricount.operations) {
-      const totalWeight = op.repartitions.reduce((s, r) => s + r.weight, 0);
-      const myRep = op.repartitions.find(r => r.user === this.userId);
-      if (!myRep || totalWeight === 0) continue;
+  let total = 0;
+  for (const op of this.tricount.operations) {
+    const totalWeight = op.repartitions.reduce((s, r) => s + r.weight, 0);
+    const myRep = op.repartitions.find(r => r.user === this.userId);
+    if (!myRep || totalWeight === 0) continue;
 
-      const part = op.amount * (myRep.weight / totalWeight);
-      total += part;
-    }
-    total = Math.round(total * 100) / 100; // pour arrondir à deux nombres apres la virgule 
-    return total;
+    const part = op.amount * (myRep.weight / totalWeight);
+    total += part;
+  }
+  total = Math.round(total * 100) / 100; // pour arrondir à deux nombres apres la virgule 
+  return total;
+}
+
+getPayerName(op: OperationDto): string {
+  if (!this.tricount) return '';
+  const u = this.tricount.participants.find(p => p.id === op.initiator);
+  return u ? u.full_name : 'Unknown';
+}
+
+openDeleteConfirm() {
+  this.showDeleteConfirm = true;
+}
+
+closeDeleteConfirm() {
+  this.showDeleteConfirm = false;
+}
+
+canDeleteTricount() {
+  const user = this.authService.getUserId();
+  if (!user || !this.tricount) {
+    this.canDelete = false;
+    return;
+  }
+  const isAdmin = this.authService.getUserRole() === 'admin';
+  const isOwner = this.tricount?.creator === user;
+  this.canDelete = isAdmin || isOwner;
+}
+
+confirmDelete() {
+  if (!this.tricount) {
+    return;
   }
 
-  getPayerName(op: OperationDto): string {
-    if (!this.tricount) return '';
-    const u = this.tricount.participants.find(p => p.id === op.initiator);
-    return u ? u.full_name : 'Unknown';
-  }
+  this.showDeleteConfirm = false;
+  this.tricountsService.deleteTricountOptimistic(this.tricountId).subscribe({
+    error: () => alert('Delete Failed'),
+  });
+  this.router.navigate(['/tricounts']);
+}
 
-  openDeleteConfirm() {
-    this.showDeleteConfirm = true;
-  }
-
-  closeDeleteConfirm() {
-    this.showDeleteConfirm = false;
-  }
-
-  canDeleteTricount() {
-    const user = this.authService.getUserId();
-    if (!user || !this.tricount) {
-      this.canDelete = false;
-      return;
-    }
-    const isAdmin = this.authService.getUserRole() === 'admin';
-    const isOwner = this.tricount?.creator === user;
-    this.canDelete = isAdmin || isOwner;
-  }
-
-  confirmDelete() {
-    if (!this.tricount) {
-      return;
-    }
-
-    this.showDeleteConfirm = false;
-    this.tricountsService.deleteTricountOptimistic(this.tricountId).subscribe({
-      error: () => alert('Delete Failed'),
-    });
-    this.router.navigate(['/tricounts']);
-  }
-
-  goToEditOperation(op: OperationDto): void {
-    this.router.navigate(['/tricounts', this.tricountId, 'edit_operation', op.id]);
-  }
+goToEditOperation(op: OperationDto): void {
+  this.router.navigate(['/tricounts', this.tricountId, 'edit_operation', op.id]);
+}
 
 
-  goToAddOperation() {
-    this.router.navigate(['/tricounts', this.tricountId, 'add_operation']);
-  }
+goToAddOperation() {
+  this.router.navigate(['/tricounts', this.tricountId, 'add_operation']);
+}
 
 
-  goToEditTricount() {
-    this.router.navigate(['/tricounts', this.tricount?.id, 'edit']);
-  }
-  goToBalance(): void {
-    if (!this.hasOperations) return;
-    this.router.navigate(['/tricounts', this.tricountId, 'balance']);
-  }
+goToEditTricount() {
+  this.router.navigate(['/tricounts', this.tricount?.id, 'edit']);
+}
+goToBalance(): void {
+  if(!this.hasOperations) return;
+  this.router.navigate(['/tricounts', this.tricountId, 'balance']);
+}
 
   get hasOperations(): boolean {
-    return !!this.tricount && this.tricount.operations.length > 0;
-  }
+  return !!this.tricount && this.tricount.operations.length > 0;
+}
 
   get isAlone(): boolean {
-    if (!this.tricount || this.userId == null) return false;
+  if (!this.tricount || this.userId == null) return false;
 
-    // voir si je suis le seul participant 
-    return this.tricount.participants.length === 1 && this.tricount.participants[0].id === this.userId;
-  }
+  // voir si je suis le seul participant 
+  return this.tricount.participants.length === 1 && this.tricount.participants[0].id === this.userId;
+}
 
 }

@@ -88,7 +88,7 @@
               class="tc-icon-btn"
               title="Remove participant"
               (click)="removeParticipant(p)"
-              [disabled]="isOwner(p)"
+              [disabled]="isOwner(p) ||isUsedInOperations(p.id)"
             >
               -
             </button>

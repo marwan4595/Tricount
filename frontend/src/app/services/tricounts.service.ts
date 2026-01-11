@@ -184,7 +184,6 @@ export class TricountsService {
                         tc2.operations.unshift(saved);
                     }
                     this.touchTricount(req.tricount_id, tc2);
-                    this.syncAfterOperation(req.tricount_id);
                 }),
                 catchError(err => {
                     const tc3 = this.getTricountFromCache(req.tricount_id);
@@ -232,7 +231,7 @@ export class TricountsService {
                         tc2.operations.unshift(saved);
                     }
                     this.touchTricount(req.tricount_id, tc2);
-                    this.syncAfterOperation(req.tricount_id);
+
                 }
             ),
             catchError(
@@ -311,7 +310,6 @@ export class TricountsService {
             tap(() => {
                 this.invalidateBalance(tricountId);
                 this.notifyTricounts();
-                this.syncAfterOperation(tricountId);
             }),
             catchError(err => {
                 if (tc && removed && removedIndex >= 0) {
@@ -323,12 +321,5 @@ export class TricountsService {
         );
     }
 
-    private syncAfterOperation(tricountId: number): void {
-        this.refreshFromBackend().subscribe({
-            next: () => {
-                this.loadTricountBalance(tricountId, true).subscribe();
-            }
-        });
-    }
 
 }
