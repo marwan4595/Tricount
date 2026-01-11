@@ -32,7 +32,7 @@ export class BalanceComponent {
   }
 
   goBack(): void {
-    this.router.navigate(['/tricounts']);
+    this.router.navigate(['/tricounts',this.tricountId]);
   }
 
   /**

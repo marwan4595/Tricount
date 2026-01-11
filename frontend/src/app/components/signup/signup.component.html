@@ -18,8 +18,8 @@
                 </div>
                 <small class="hint" *ngIf="fullNameStatus === 'checking'">Checking name</small>
                 <small class="hint" *ngIf="fullNameStatus === 'available'">Name available</small>
-                <small class="hint" *ngIf="fullNameStatus === 'taken'">Name already used</small>
-                <small class="hint" *ngIf="fullNameStatus === 'error'">Error while checking</small>
+                <small class="error" *ngIf="fullNameStatus === 'taken'">Name already used</small>
+                <small class="error" *ngIf="fullNameStatus === 'error'">Error while checking</small>
             </div>
 
 
@@ -34,9 +34,9 @@
                     <small *ngIf="emailCtrl.errors?.['email']">Invalid email format</small>
                 </div>
                 <small class="hint" *ngIf="emailStatus === 'checking'">Checking email</small>
-                <small class="hint" *ngIf="emailStatus === 'taken'">Email already used</small>
+                <small class="error" *ngIf="emailStatus === 'taken'">Email already used</small>
                 <small class="hint" *ngIf="emailStatus === 'available'">Email available</small>
-                <small class="hint" *ngIf="emailStatus === 'error'">Error while checking</small>
+                <small class="error" *ngIf="emailStatus === 'error'">Error while checking</small>
             </div>
 
 

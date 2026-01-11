@@ -4,6 +4,7 @@ import { CommonModule } from '@angular/common';
 import { Router, RouterLink } from '@angular/router';
 import { AuthService } from 'src/app/services/auth.service';
 import { TricountsService } from '../../services/tricounts.service';
+import { switchMap, finalize } from 'rxjs';
 
 @Component({
   selector: 'app-login',
@@ -20,7 +21,8 @@ export class LoginComponent {
 
   constructor(private authService: AuthService,
     private tricountsService: TricountsService,
-    private router: Router
+    private router: Router,
+    
   ) { }
 
   onSubmit(): void {
