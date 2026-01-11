@@ -2,19 +2,28 @@
 
 ## Notes de version
 
-### Liste des utilisateurs et mots de passe
+### Liste des utilisateurs et mots de passes
 
-* login, password, role
-* A compléter...
+| email                 | password     | rôle         |
+|-----------------------|--------------|--------------|
+| `boverhaegen@epfc.eu` | `Password1,` | `basic_user` |
+| `bepenelle@epfc.eu`   | `Password1,` | `basic_user` |
+| `xapigeolet@epfc.eu`  | `Password1,` | `basic_user` |
+| `mamichel@epfc.eu`    | `Password1,` | `basic_user` |
+| `gedielman@epfc.eu`   | `Password1,` | `basic_user` |
+| `admin@epfc.eu`       | `Password1,` | `admin`      |
 
 ### Liste des bugs connus
 
-* bug 1
-* bug 2
-* ...
 
 ### Liste des fonctionnalités supplémentaires
+
+-changement de theme
 
 ### Divers
 
 ...
+### lien site
+
+pour Rabhioui Marwan : http://infolab.epfc.eu:58533/login
+pour Benzian Anas : http://infolab.epfc.eu:58504/login
