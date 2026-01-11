@@ -1,9 +1,10 @@
 <div class="tricount-page">
     <div class="phone-frame">
-        <div class="signup-header">
+        <div class="header">
+            <button class="icon-btn" (click)="goBack()">←</button>
             <span>Signup</span>
         </div>
-
+        
         <form class="signup-form" (ngSubmit)="submit()" #f="ngForm" novalidate>
 
             <div class="field">
@@ -21,7 +22,7 @@
                 <small class="hint" *ngIf="fullNameStatus === 'error'">Error while checking</small>
             </div>
 
-            
+
 
             <div class="field">
                 <label>Email</label>
@@ -31,14 +32,14 @@
                 <div class="error" *ngIf="emailCtrl.invalid && emailCtrl.touched">
                     <small *ngIf="emailCtrl.errors?.['required']">Email is required</small>
                     <small *ngIf="emailCtrl.errors?.['email']">Invalid email format</small>
-                </div >
+                </div>
                 <small class="hint" *ngIf="emailStatus === 'checking'">Checking email</small>
                 <small class="hint" *ngIf="emailStatus === 'taken'">Email already used</small>
                 <small class="hint" *ngIf="emailStatus === 'available'">Email available</small>
-                <small class="hint"*ngIf="emailStatus === 'error'">Error while checking</small>
+                <small class="hint" *ngIf="emailStatus === 'error'">Error while checking</small>
             </div>
 
-        
+
 
             <div class="field">
                 <label>Password</label>
@@ -63,9 +64,11 @@
 
             <div class="field">
                 <label>IBAN (optional)</label>
-                <input name="iban" [(ngModel)]="iban" pattern="^BE[0-9]{2} [0-9]{4} [0-9]{4} [0-9]{4}$" #ibanCtrl="ngModel" />
+                <input name="iban" [(ngModel)]="iban" pattern="^BE[0-9]{2} [0-9]{4} [0-9]{4} [0-9]{4}$"
+                    #ibanCtrl="ngModel" />
                 <div class="error" *ngIf="ibanCtrl.invalid && ibanCtrl.touched">
-                    <small class="hint" *ngIf="ibanCtrl.errors?.['pattern']">Invalid IBAN (format: BE12 3456 7890 1234)</small>
+                    <small class="hint" *ngIf="ibanCtrl.errors?.['pattern']">Invalid IBAN (format: BE12 3456 7890
+                        1234)</small>
                 </div>
             </div>
 

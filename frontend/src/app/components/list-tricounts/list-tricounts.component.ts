@@ -4,6 +4,7 @@ import { TricountsService } from 'src/app/services/tricounts.service';
 import { TricountDto } from 'src/app/models/tricounts.models';
 import { Router } from '@angular/router';
 import { AuthService } from '../../services/auth.service';
+import { ThemeService } from 'src/app/services/theme.service';
 
 @Component({
   selector: 'app-list-tricounts',
@@ -14,11 +15,11 @@ import { AuthService } from '../../services/auth.service';
 })
 
 export class ListTricountsComponent implements OnInit {
+
   tricounts: TricountDto[] = [];
   isLoading = true;
 
   isMenuOpen = false;
-  isDarkMode = false;
 
   userName: string | null = null;
   userEmail: string | null = null;
@@ -27,7 +28,16 @@ export class ListTricountsComponent implements OnInit {
     private tricountsService: TricountsService,
     private router: Router,
     private authService: AuthService,
+    private themeService: ThemeService
   ) { }
+
+  get isDarkMode(): boolean {
+    return this.themeService.isDark();
+  }
+
+  toggleTheme(): void {
+    this.themeService.toggle();
+  }
 
   ngOnInit(): void {
 
@@ -75,10 +85,6 @@ export class ListTricountsComponent implements OnInit {
     this.isMenuOpen = false;
   }
 
-  toggleDarkMode(): void {
-    this.isDarkMode = !this.isDarkMode;
-  }
-  
   onLogout(): void {
     this.authService.logout();
     this.router.navigate(["/login"]);
@@ -95,7 +101,7 @@ export class ListTricountsComponent implements OnInit {
         // logout
         this.authService.logout();
         this.router.navigate(["/login"]);
-      
+
       },
       error: (err) => {
         console.error("Reset DB failed", err);
@@ -113,7 +119,7 @@ export class ListTricountsComponent implements OnInit {
   }
 
   get hasTricounts(): boolean {
-    return this.tricounts.length > 0 ;
+    return this.tricounts.length > 0;
   }
 
 }
