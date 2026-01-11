@@ -77,7 +77,7 @@
 
         <ul class="tc-participants-list">
           <li *ngFor="let p of participants" class="tc-participant-item">
-            <span class="tc-participant-icon">&#128100;</span>
+            <span class="tc-participant-icon">-</span>
             <span class="tc-participant-name" [class.tc-participant-owner]="isOwner(p)">
               {{ p.full_name }}
               <span *ngIf="isOwner(p)"> (you)</span>
@@ -89,7 +89,7 @@
               (click)="removeParticipant(p)"
               [disabled]="isOwner(p)"
             >
-              &#128465;
+              -
             </button>
           </li>
         </ul>
@@ -112,7 +112,7 @@
             title="Add participant"
             (click)="addParticipant()"
           >
-            &#x1F465;
+            +
           </button>
         </div>
       </div>
