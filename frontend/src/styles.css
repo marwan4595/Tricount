@@ -9,11 +9,6 @@
   font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
 }
 
-.form {
-  flex: 1 1 auto;
-  overflow: auto;
-  min-height: 0;
-}
 
 .phone-frame {
   position: relative;
@@ -78,6 +73,97 @@
   background: rgba(255, 255, 255, .15);
 }
 
+.form{
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: auto;
+  padding: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+
+.tc-scroll {
+  flex: 1;
+  overflow: auto;
+  padding: 12px 8px;
+}
+
+.confirm-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, .35);
+  z-index: 1000;
+}
+
+.confirm-dialog {
+  position: fixed;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  width: 320px;
+  background: #fff;
+  border-radius: 18px;
+  padding: 18px;
+  z-index: 1001;
+  text-align: center;
+}
+
+.confirm-dialog button {
+  border: none;
+  background: transparent;
+  color: #1e6bff;
+  font-weight: 700;
+  cursor: pointer;
+  padding: 8px 10px;
+}
+
+.field {
+  margin:0;
+}
+
+.field label {
+  display: block;
+  font-size: 13px;
+  font-weight: 600;
+  margin-bottom: 6px;
+  color: #555;
+}
+
+.field input,
+.field select,
+.field textarea {
+  width: 100%;
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px solid #ced4da;
+  background: #fff;
+}
+
+.field input:focus,
+.field select:focus,
+.field textarea:focus {
+  outline: none;
+  border-color: #0d6efd;
+}
+
+.field.invalid input,
+.field.invalid select,
+.field.invalid textarea {
+  border-color: #dc3545;
+}
+
+.error-text {
+  margin-top: 6px;
+  font-size: 12px;
+  color: #dc3545;
+}
+
+.hint {
+  font-size: 12px;
+  color: #777;
+}
 
 :root {
   --app-bg: #f3f6fb;

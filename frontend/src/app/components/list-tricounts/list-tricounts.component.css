@@ -69,21 +69,6 @@
     z-index: 5;
 }
 
-/* petit hook pour dark mode (à améliorer plus tard) */
-.tricount-page.dark .phone-frame {
-    background: #1f2933;
-}
-
-.tricount-page.dark .content {
-    color: #f8fafc;
-}
-
-/* contenu */
-.content {
-    flex: 1;
-    padding: 12px 8px;
-}
-
 
 /* liste des tricounts */
 .tricount-list {

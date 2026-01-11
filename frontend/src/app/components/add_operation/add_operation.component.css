@@ -6,33 +6,7 @@
     font-weight: 600;
 }
 
-.form {
-    padding: 12px;
-    display: flex;
-    flex-direction: column;
-    gap: 12px;
-}
 
-.field label {
-    display: block;
-    font-size: 12px;
-    opacity: .8;
-    margin-bottom: 4px;
-}
-
-.field input,
-.field select {
-    width: 100%;
-    padding: 10px;
-    border: 1px solid #bdbdbd;
-    border-radius: 4px;
-    box-sizing: border-box;
-}
-
-.field.invalid input,
-.field.invalid select {
-    border-color: #e53935;
-}
 
 .error-text {
     margin-top: 4px;
@@ -132,35 +106,6 @@
     font-size: 18px;
     line-height: 1;
     cursor: pointer;
-}
-
-.confirm-backdrop {
-    position: fixed;
-    inset: 0;
-    background: rgba(0, 0, 0, 0.35);
-    z-index: 1000;
-}
-
-.confirm-dialog {
-    position: fixed;
-    left: 50%;
-    top: 50%;
-    transform: translate(-50%, -50%);
-    width: 320px;
-    background: #fff;
-    border-radius: 18px;
-    padding: 18px;
-    z-index: 1001;
-    text-align: center;
-}
-
-.confirm-dialog button {
-    border: none;
-    background: transparent;
-    color: #1e6bff;
-    font-weight: 700;
-    cursor: pointer;
-    padding: 8px 10px;
 }
 
 [data-tooltip]:hover::after {

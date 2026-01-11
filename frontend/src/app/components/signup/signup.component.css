@@ -1,3 +1,4 @@
+
 .signup-header {
   background: #0d6efd;
   color: #fff;
@@ -11,6 +12,7 @@
   display: flex;
   flex-direction: column;
   gap: 14px;
+  overflow: auto;
 }
 
 .field {
