@@ -76,7 +76,7 @@ export class EditTricountComponent implements OnInit, OnDestroy {
       this.applyTricount(cached);
     } else {
       this.tricountsService.refreshFromBackend().subscribe({
-        next: () => {},
+        next: () => { },
         error: (err: any) => {
           console.error(err);
           this.isLoading = false;
@@ -119,9 +119,12 @@ export class EditTricountComponent implements OnInit, OnDestroy {
   }
 
   removeParticipant(user: UserDto) {
-    if (this.isOwner(user)) return; // on ne peut pas enlever l’owner
+    if (this.isOwner(user)) return;
+    if (this.isUsedInOperations(user.id)) return;
+
     this.participants = this.participants.filter(p => p.id !== user.id);
   }
+
 
   onTitleChange(value: string) {
     this.title = value;
@@ -188,7 +191,15 @@ export class EditTricountComponent implements OnInit, OnDestroy {
     });
   }
 
+  isUsedInOperations(userId: number): boolean {
+    if (!this.tricount) return false; // en add -> pas d'op
+    return this.tricount.operations.some(op =>
+      op.initiator === userId ||
+      op.repartitions.some(r => r.user === userId)
+    );
+  }
+
   back() {
-    this.router.navigate(['/tricounts/',this.tricountId]);
+    this.router.navigate(['/tricounts/', this.tricountId]);
   }
 }
