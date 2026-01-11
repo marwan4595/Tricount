@@ -22,9 +22,9 @@
       </div>
 
       <div class="menu-section">
-        <button class="menu-item" (click)="toggleDarkMode()">
-          <span class="icon">🌙</span>
-          <span>Switch to Dark Mode</span>
+        <button class="menu-item" (click)="toggleTheme()">
+          <span class="icon">{{ isDarkMode ? '☀️' : '🌙' }}</span>
+          <span>{{ isDarkMode ? 'Switch to Light Mode' : 'Switch to Dark Mode' }}</span>
         </button>
 
         <button class="menu-item" (click)="onLogout()">
