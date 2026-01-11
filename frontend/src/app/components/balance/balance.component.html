@@ -20,7 +20,8 @@
 
                         <!-- si négatif: barre rouge -->
                         <div class="bar neg" *ngIf="r.balance < 0" [style.width.%]="r.widthPct">
-                            {{ r.balance | number:'1.2-2' }} €
+                            <span class="amount">{{ r.balance | number:'1.2-2' }} €</span>
+
                         </div>
                     </div>
 
@@ -31,7 +32,8 @@
 
                         <!-- si positif: barre verte -->
                         <div class="bar pos" *ngIf="r.balance > 0" [style.width.%]="r.widthPct">
-                            {{ r.balance | number:'1.2-2' }} €
+                            <span class="amount">{{ r.balance | number:'1.2-2' }} €</span>
+
                         </div>
 
                         <!-- si 0: juste le montant -->

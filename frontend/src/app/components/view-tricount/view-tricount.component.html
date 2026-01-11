@@ -68,7 +68,7 @@
       <div class="footer-col">
         <div class="footer-label">MY TOTAL</div>
         <div class="footer-value">
-          {{ myTotal}} €
+          {{ myTotal | number:'1.2-2'}}€
         </div>
       </div>
 
@@ -79,7 +79,7 @@
       <div class="footer-col">
         <div class="footer-label">TOTAL EXPENSES</div>
         <div class="footer-value">
-          {{ totalExpenses}} €
+          {{ totalExpenses | number:'1.2-2'}}€
         </div>
 
         <div class="confirm-backdrop" *ngIf="showDeleteConfirm" (click)="closeDeleteConfirm()"></div>

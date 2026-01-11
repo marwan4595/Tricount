@@ -13,6 +13,9 @@
 
 .amount {
   font-weight: 700;
+  white-space: nowrap;
+  flex-shrink: 0; 
+  text-overflow: ellipsis;
 }
 
 .balance-list {
