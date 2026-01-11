@@ -29,10 +29,11 @@
   width: 100%;
   padding: 10px 12px;
   border-radius: 8px;
-  border: 1px solid #d0d4dd;
+  border: 1px solid var(--input-border);
   font-size: 14px;
   box-sizing: border-box;
-  background: #fff;
+  background: var(--input-bg);
+  color: var(--text);
 }
 
 .form-group input:focus {
@@ -73,7 +74,7 @@
   margin-top: 16px;
   font-size: 13px;
   text-align: center;
-  color: #555;
+  color: var(--muted);
 }
 
 .signup-link a {
@@ -90,9 +91,9 @@
 .quick-login-box {
   margin-top: 28px;
   padding: 18px 24px;
-  border: 1px solid #e0e0e0;
+  border: 1px solid var(--border);
   border-radius: 10px;
-  background: #ffffff;
+  background: var(--card);
   width: 100%;
   max-width: 280px;
 

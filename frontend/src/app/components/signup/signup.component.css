@@ -23,7 +23,7 @@
 
 label {
   font-size: 13px;
-  color: #3b4252;
+  color: var(--muted);
   font-weight: 600;
 }
 
@@ -31,7 +31,9 @@ input {
   width: 100%;
   padding: 10px 12px;
   border-radius: 10px;
-  border: 1px solid #d6dbe6;
+  border: 1px solid var(--input-border);
+  background: var(--input-bg);
+  color: var(--text);
   outline: none;
   font-size: 14px;
   transition: border-color .15s ease, box-shadow .15s ease;
@@ -59,7 +61,7 @@ small.error {
 }
 
 .hint {
-  color: #5b677a;
+  color: var(--muted2);
 }
 
 .btn {

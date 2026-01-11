@@ -5,7 +5,8 @@
   min-height: 100vh;
   display: grid;
   place-items: center;
-  background: #f3f6fb;
+  background: var(--app-bg);
+  color: var(--text);
   font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
 }
 
@@ -16,9 +17,10 @@
   height: 640px;
   max-width: 100%;
   max-height: 100vh;
-  background: #f5f7fb;
+  background: var(--surface);
   border-radius: 8px;
-  box-shadow: 0 8px 24px rgba(0, 0, 0, .35);
+  box-shadow: var(--shadow-strong);
+  color: var(--text);
   display: flex;
   flex-direction: column;
   overflow: hidden;
@@ -103,7 +105,8 @@
   top: 50%;
   transform: translate(-50%, -50%);
   width: 320px;
-  background: #fff;
+  background: var(--card);
+  color: var(--text);
   border-radius: 18px;
   padding: 18px;
   z-index: 1001;
@@ -128,7 +131,7 @@
   font-size: 13px;
   font-weight: 600;
   margin-bottom: 6px;
-  color: #555;
+  color: var(--muted);
 }
 
 .field input,
@@ -137,8 +140,9 @@
   width: 100%;
   padding: 10px 12px;
   border-radius: 10px;
-  border: 1px solid #ced4da;
-  background: #fff;
+  border: 1px solid var(--input-border);
+  background: var(--input-bg);
+  color: var(--text);
 }
 
 .field input:focus,
@@ -162,7 +166,7 @@
 
 .hint {
   font-size: 12px;
-  color: #777;
+  color: var(--muted2);
 }
 
 :root {

@@ -17,7 +17,7 @@
 .amount-input {
     display: flex;
     align-items: center;
-    border: 1px solid #bdbdbd;
+    border: 1px solid var(--input-border);
     border-radius: 4px;
     padding-left: 10px;
 }
@@ -92,29 +92,20 @@
     display: flex;
     gap: 6px;
     padding: 6px;
-    border: 1px solid #bdbdbd;
+    border: 1px solid var(--input-border);
     border-radius: 10px;
-    background: #f5f7fb;
+    background: var(--surface);
 }
 
 .pm-btn {
     width: 34px;
     height: 34px;
     border-radius: 10px;
-    border: 1px solid #bdbdbd;
-    background: #fff;
+    border: 1px solid var(--input-border);
+    background: var(--card);
+    color: var(--text);
     font-size: 18px;
     line-height: 1;
     cursor: pointer;
 }
 
-[data-tooltip]:hover::after {
-    color: black;
-    display: block;
-    position: absolute;
-    content: attr(data-tooltip);
-    border: 1px solid rgb(93, 93, 93);
-    background: #ffffff;
-    padding: .25em;
-    border-radius: 4px;
-}
