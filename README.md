@@ -1,29 +1,56 @@
-﻿# Projet prid-2526-a07 - Tricount
+# Tricount — partage de dépenses entre amis
 
-## Notes de version
+Application web full stack pour gérer les dépenses d'un groupe (voyage, colocation, sortie) : chacun ajoute ce qu'il a payé, l'application répartit les montants entre les participants et calcule qui doit combien à qui.
 
-### Liste des utilisateurs et mots de passes
+Projet réalisé en binôme par **Marwan Rabhioui** et **Anas Benzian** dans le cadre du bachelier en Gestion Informatique (EPFC, cours PRID, 2025-2026).
 
-| email                 | password     | rôle         |
-|-----------------------|--------------|--------------|
-| `boverhaegen@epfc.eu` | `Password1,` | `basic_user` |
-| `bepenelle@epfc.eu`   | `Password1,` | `basic_user` |
-| `xapigeolet@epfc.eu`  | `Password1,` | `basic_user` |
-| `mamichel@epfc.eu`    | `Password1,` | `basic_user` |
-| `gedielman@epfc.eu`   | `Password1,` | `basic_user` |
-| `admin@epfc.eu`       | `Password1,` | `admin`      |
+## Fonctionnalités
 
-### Liste des bugs connus
+- Inscription et connexion sécurisées (JWT, mots de passe hachés, validation des formulaires)
+- Création et modification de tricounts, ajout de participants
+- Ajout de dépenses et répartition entre les participants
+- Calcul automatique du solde de chaque participant
+- Interface optimiste : l'écran se met à jour sans attendre la réponse du serveur
+- Thème sombre
 
+## Stack
 
-### Liste des fonctionnalités supplémentaires
+| Partie | Technologies |
+|---|---|
+| Front-end | Angular 20, TypeScript, RxJS, Bootstrap 5, Sass |
+| Back-end | ASP.NET Core 9 (C#), API REST, Entity Framework Core, AutoMapper, FluentValidation, Swagger |
+| Base de données | PostgreSQL |
+| Sécurité | Authentification JWT, hachage des mots de passe |
+| Déploiement | Docker, docker-compose |
 
--changement de theme
+## Ma contribution (Marwan Rabhioui)
 
-### Divers
+- **Back-end** : modèle de données (entités, relations et contraintes EF Core) et diagramme de classes, endpoints REST (connexion avec JWT, inscription avec validation et hachage du mot de passe, données utilisateur, tricounts), DTO et mapping AutoMapper
+- **Front-end** : connexion et intercepteur JWT, écrans de liste, d'affichage, de création et de modification des tricounts, menu latéral (déconnexion, thème sombre), mises à jour optimistes de l'interface
 
-...
-### lien site
+## Structure
 
-pour Rabhioui Marwan : http://infolab.epfc.eu:58533/login
-pour Benzian Anas : http://infolab.epfc.eu:58504/login
+```
+backend/        API ASP.NET Core (contrôleurs, entités, DTO, services, validateurs)
+frontend/       Application Angular
+docker/         Dockerfile, docker-compose et scripts de publication
+DiagrammeUML/   Diagramme de classes du back-end
+scripts/        Scripts PostgreSQL (environnement de l'école)
+```
+
+## Lancer le projet en local
+
+Prérequis : .NET 9 SDK, Node.js, PostgreSQL.
+
+```bash
+# Back-end : API sur http://localhost:3000 (Swagger sur /swagger)
+cd backend
+dotnet run
+
+# Front-end
+cd frontend
+npm install
+npm start
+```
+
+La chaîne de connexion PostgreSQL se trouve dans `backend/appsettings.json`. La clé JWT et le mot de passe de la base présents dans le code sont des valeurs de développement propres au projet scolaire, pas des secrets de production.
